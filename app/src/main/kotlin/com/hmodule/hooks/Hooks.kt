@@ -2493,6 +2493,28 @@ object Hooks {
         }
     }
 
+    /**
+     * Some builds expose the supported list on the controller (`V()`) rather than
+     * only on the VideoModel. Without this fallback the model path can yield an
+     * empty list and the "highest" profile silently does nothing.
+     */
+    private fun controllerResolutions(controller: Any?): List<Any> {
+        if (controller == null) return emptyList()
+        return try {
+            val getter = controller.javaClass.methods.firstOrNull {
+                it.parameterCount == 0 && it.returnType.isArray &&
+                    it.returnType.componentType?.name == "com.ss.ttvideoengine.Resolution"
+            } ?: return emptyList()
+            val array = getter.invoke(controller) ?: return emptyList()
+            (0 until java.lang.reflect.Array.getLength(array)).mapNotNull {
+                java.lang.reflect.Array.get(array, it)
+            }
+        } catch (e: Throwable) {
+            LogUtil.warn("默认画质：读取控制器清晰度列表失败: ${e.javaClass.simpleName}")
+            emptyList()
+        }
+    }
+
     private fun selectedResolution(supported: List<Any>): Any? =
         (controlSettings?.defaultQuality() ?: DefaultQuality.HIGHEST).select(supported, ::resolutionRank)
 
@@ -3588,7 +3610,11 @@ object Hooks {
                     ham(controllerClass, methodName, "defaultQualityModel_${methodIndex}") { chain ->
                         val controller = chain.thisObject
                         val model = try { chain.getArg(0) } catch (_: Throwable) { null }
-                        val supported = supportedResolutions(model)
+                        // Prefer the model's list, but fall back to the controller's own
+                        // getter: on some builds the model list is empty here and the
+                        // profile then never applies anything.
+                        var supported = supportedResolutions(model)
+                        if (supported.isEmpty()) supported = controllerResolutions(controller)
                         // Replace the entire list on every video, including empty models, to avoid stale choices.
                         if (controller != null) {
                             if (gNames.resolutionApplyMethod.isBlank()) {
@@ -3615,6 +3641,29 @@ object Hooks {
                         result
                     }
                 }
+                // Backstop: some builds never call the model callback for a stream, so
+                // also force the highest tier whenever the engine itself is asked to
+                // configure a resolution. Without this the profile applies nothing and
+                // playback stays on the host default (720P on the overseas build).
+                try {
+                    val engineClassAny = Class.forName("com.ss.ttvideoengine.TTVideoEngine", false, classLoader)
+                    ham(engineClassAny, "configResolution", "defaultQualityForce") { chain ->
+                        if (!gMasterOn || !gDefaultQualityOn) return@ham chain.proceed()
+                        val engine = chain.thisObject
+                        var supported = gEngineResolutions[engine].orEmpty()
+                        if (supported.isEmpty()) supported = controllerResolutions(engine)
+                        val resolution = selectedResolution(supported) ?: return@ham chain.proceed()
+                        val requested = chain.getArg(0)
+                        if (requested !== resolution) {
+                            LogUtil.incr("defaultQualityForced")
+                            val args = chain.args.toTypedArray(); args[0] = resolution
+                            return@ham chain.proceed(args)
+                        }
+                        chain.proceed()
+                    }
+                    LogUtil.info("  ✓ 默认画质引擎兜底")
+                } catch (e: Throwable) { LogUtil.warn("默认画质引擎兜底不可用: ${e.message}") }
+
                 if (gNames.resolutionApplyMethod.isBlank()) {
                     val engineClass = Class.forName("com.ss.ttvideoengine.TTVideoEngine", false, classLoader)
                     ham(engineClass, "configResolution", "defaultQualityConfig") { chain ->

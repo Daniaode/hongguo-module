@@ -342,23 +342,29 @@ object PurifyHooks {
     private val mineEntryTexts = listOf("预约", "已预约", "游戏中心", "周末追剧社", "追剧社")
 
     private fun hookMineEntries(m: XposedModule, cl: ClassLoader) {
-        val viewClass = Class.forName("android.view.View", false, cl)
-        val onAttached = viewClass.getDeclaredMethod("onAttachedToWindow")
-        m.hook(onAttached).setId("purifyMineAttach")
-            .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
-            .intercept(Hooker { chain ->
-                val result = chain.proceed()
-                try {
-                    val view = chain.thisObject as? View
-                    if (view is android.widget.TextView && isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) {
-                        val text = view.text?.toString()?.trim().orEmpty()
-                        if (text.isNotEmpty() && mineEntryTexts.any { text == it || text.startsWith(it) }) {
-                            hideMineRow(view)
+        // TextView.setText is where the label becomes knowable. Hooking
+        // onAttachedToWindow was wrong: the view is attached before the adapter
+        // binds text, so every check saw an empty string and nothing ever hid.
+        val tvClass = Class.forName("android.widget.TextView", false, cl)
+        for ((i, method) in tvClass.declaredMethods.filter {
+            it.name == "setText" && it.parameterCount == 1 && it.parameterTypes[0] == CharSequence::class.java
+        }.withIndex()) {
+            m.hook(method).setId("purifyMineText_$i")
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(Hooker { chain ->
+                    val result = chain.proceed()
+                    try {
+                        val view = chain.thisObject as? View
+                        if (view is android.widget.TextView && isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) {
+                            val text = view.text?.toString()?.trim().orEmpty()
+                            if (text.isNotEmpty() && mineEntryTexts.any { text == it || text.startsWith(it) }) {
+                                hideMineRow(view)
+                            }
                         }
-                    }
-                } catch (_: Throwable) {}
-                result
-            })
+                    } catch (_: Throwable) {}
+                    result
+                })
+        }
         LogUtil.info("  ✓ 我的页卡片净化（预约/游戏/周末追剧社）")
     }
 
