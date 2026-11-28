@@ -81,13 +81,13 @@ profileId=CN-7.4.7.32 revision=1
   [controls        ] PASS        ok=19 bad=0
   [quality         ] PASS        ok=5  bad=0
   [speed           ] PASS        ok=5  bad=0
-  [comments        ] UNVERIFIED  ok=4  bad=0
+  [comments        ] PASS        ok=7  bad=0
   [settings        ] PASS        ok=5  bad=0
   [drawer          ] PASS        ok=7  bad=0
   [ads             ] PASS        ok=2  bad=0
   [brightness      ] UNSUPPORTED ok=0  bad=0
   [membership      ] PASS        ok=3  bad=0
-  TOTAL ok=75 bad=0
+  TOTAL ok=78 bad=0
 
 ===== com.phoenix.read.oversea.gp =====
 versionName=7.4.3.32
@@ -107,16 +107,16 @@ profileId=GP-7.4.3.32 revision=1
 ```
 
 截图：`out/probe3.png`（仅 CN，修复前）、`out/probe4.png`（首版 GP，playback 不完整）、
-`out/probe5.png`（**最终**：CN 75/0、GP 74/0）。
+`out/probe5.png`（**最终**：CN 78/0、GP 74/0）。
 探针源码：`verify/probe/`，构建脚本：`verify/build-probe.sh`。
 
 ### 2.1 UNVERIFIED / UNSUPPORTED 的含义
 
 不是失败，而是**诚实的边界**：
 
-- `comments`（CN）：双击手势的 `rightViewAgency` 是短混淆名且候选不唯一，
-  只启用了 `onDoubleTap` 的两个 handler（4 项已解析）。双击评论可用，
-  但“右侧互动区识别”未启用。
+- `comments`（CN）：**已修复**。`RightViewAgencyProductDelegateImpl` 通过
+  “字段类型为 ShortSeriesRightView + 事件方法 (Bundle,String)V” 双特征唯一命中
+  （CN 字段名是 `k`，不是 GP 的 `p`），7 项全部解析，outcome 转 PASS。
 - `playback`（GP）：**已修复**。首版把 `shortControlsMethod`/`shortStateMethod`
   置空，虽然 71 项都“可解析”，但 `FeatureContracts.expected("playback")` 有
   `require(shortHolder/holderBaseS1/shortControlsMethod/shortMaskField 非空)`，
