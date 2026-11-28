@@ -8,7 +8,7 @@
       "versionName": "7.3.2.32",
       "versionCode": 73232,
       "revision": 2,
-      "sha256": "8b880970d9a4a29312f30121339fa80feb917f7d86808728bd989fc11c420126"
+      "sha256": "237f0da4ceb3b1055fc144cd6c5aeccd587b5cd1648ffe64c9e49b27d3931929"
     },
     {
       "file": "gp-7.3.9.32-h003.json",
@@ -16,7 +16,7 @@
       "versionName": "7.3.9.32",
       "versionCode": 73932,
       "revision": 3,
-      "sha256": "7007a66c77c4b1d792b64bbe0df1328c3f071eda58d271f3eeab511945caaf98"
+      "sha256": "41998ab838a44ae7ae87bd493454c464db82c5a61dbecf86c3f4b39a2c924f08"
     },
     {
       "file": "gp-7.4.7.32-h001.json",
@@ -24,7 +24,7 @@
       "versionName": "7.4.7.32",
       "versionCode": 74732,
       "revision": 1,
-      "sha256": "0551f13cfb44f2b9b7266be8a60dfa6dec05631c737bba66010d5e11e63a0386"
+      "sha256": "07ec33387c327c6892cfad8ad330f24336dc59acb126e1d9b37728f20bf8c71b"
     },
     {
       "file": "gp-oversea-7.4.3.32-h001.json",
@@ -32,7 +32,7 @@
       "versionName": "7.4.3.32",
       "versionCode": 74332,
       "revision": 1,
-      "sha256": "de697446264bbd62f91aa6a944d18602e363fd1e098bf25b238ab09895f536a5"
+      "sha256": "82a762e0344b6ca971ea65f9683a2e31793c4f05d531de2676cf192c0c667537"
     }
   ]
 }

@@ -666,7 +666,8 @@
         "rightViewAgencyEventMethod": "q",
         "doubleTapLikeView": "yg4.e",
         "doubleTapLikeMethod": "a",
-        "doubleTapHolderLikeMethod": "g4"
+        "doubleTapHolderLikeMethod": "g4",
+        "rightViewAgencyField": "p"
       },
       "delegates": [
         {

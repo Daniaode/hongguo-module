@@ -1,5 +1,20 @@
 # 更新日志
 
+## v2.1.0
+
+### 变更
+- 应用更名为 **红果助手**（原「果+」），通知栏、设置页、模块描述同步。
+- 在线更新地址与适配档案地址指向本仓库
+  （`Daniaode/hongguo-module`），修正更新检查里仍匹配旧仓库的 tag 正则。
+
+### 修复
+- **CN 7.4.7.32 双击评论的右侧互动区**：定位到
+  `inject/view/RightViewAgencyProductDelegateImpl`（`k: ShortSeriesRightView` +
+  `l(Bundle,String)V`），`comments` 由 UNVERIFIED 转 PASS，CN 静态校验 57 → 60。
+- 互动区字段名不再写死为 `p`：新增强制走档案的 `rightViewAgencyField`
+  （CN 的该字段是 `k`，GP 是 `p`），契约与运行时同步读取。
+
+
 ## v2.0.0
 
 合并 [KEJIYUNB/hongguo](https://github.com/KEJIYUNB/hongguo) 的能力，新增净化层，

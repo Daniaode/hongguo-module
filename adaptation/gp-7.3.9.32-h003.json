@@ -598,7 +598,8 @@
         "rightViewAgencyEventMethod": "s",
         "doubleTapLikeView": "wp4.e",
         "doubleTapLikeMethod": "b",
-        "doubleTapHolderLikeMethod": "z4"
+        "doubleTapHolderLikeMethod": "z4",
+        "rightViewAgencyField": "p"
       },
       "delegates": [
         {

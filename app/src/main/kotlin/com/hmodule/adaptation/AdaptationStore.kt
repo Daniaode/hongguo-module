@@ -186,8 +186,9 @@ object AdaptationStore {
         // Clean-manager internals and business models do not have a stable contract across versions.
         n = n.copy(shortCleanManagerField = "",
             doubleTapHandlers = n.doubleTapHandlers.filter { method(it, "onDoubleTap", android.view.MotionEvent::class.java) })
-        if (!method(n.rightViewAgency, n.rightViewAgencyEventMethod, android.os.Bundle::class.java, String::class.java))
-            n = n.copy(rightViewAgency = "", rightViewAgencyEventMethod = "")
+        if (!method(n.rightViewAgency, n.rightViewAgencyEventMethod, android.os.Bundle::class.java, String::class.java) ||
+            !field(n.rightViewAgency, n.rightViewAgencyField, android.view.View::class.java))
+            n = n.copy(rightViewAgency = "", rightViewAgencyEventMethod = "", rightViewAgencyField = "")
         if (!method("com.dragon.read.pages.video.layers.toolbarlayer.ToolbarLayerFixed", n.fixedToolbarShowMethod, boolean)) n = n.copy(fixedToolbarShowMethod = "")
         if (!method("com.dragon.read.pages.video.customizelayers.CustomizeToolbarLayer", n.customizeToolbarShowMethod, boolean)) n = n.copy(customizeToolbarShowMethod = "")
         if (!method("com.dragon.read.pages.video.customizelayers.CustomizeToolbarLayer", n.customizeToolbarApplyMethod, boolean, boolean, boolean)) n = n.copy(customizeToolbarApplyMethod = "")

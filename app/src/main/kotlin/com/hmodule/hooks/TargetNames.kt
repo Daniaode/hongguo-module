@@ -64,6 +64,8 @@ object TargetNames {
         val doubleTapHandlers: List<String>,
         val rightViewAgency: String,
         val rightViewAgencyEventMethod: String,
+        /** Field on the agency that holds the right-view root; re-obfuscated per version. */
+        val rightViewAgencyField: String = "p",
 
         val kmpAcctService: List<String>,
         val kmpVipModel: String,

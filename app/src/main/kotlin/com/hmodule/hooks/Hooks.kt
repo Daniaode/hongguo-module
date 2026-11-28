@@ -1539,7 +1539,8 @@ object Hooks {
         result
     }
 
-    private fun rightViewAgencyRoot(agency: Any): View? = findFieldValue(agency, "p") as? View
+    private fun rightViewAgencyRoot(agency: Any): View? =
+        findFieldValue(agency, gNames.rightViewAgencyField.ifBlank { "p" }) as? View
 
     private fun isRightViewAgencyVisible(agency: Any): Boolean {
         val rightView = rightViewAgencyRoot(agency) ?: return false
@@ -2602,11 +2603,11 @@ object Hooks {
                 nm.cancel(9999)
                 return
             }
-            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("guoplus_toggle", "果+", NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null) })
+            if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel("guoplus_toggle", "红果助手", NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null) })
             val flag = if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE else PendingIntent.FLAG_UPDATE_CURRENT
             fun pi(code: Int, action: String) = PendingIntent.getBroadcast(ctx, code, Intent(action).apply { setPackage(gPkg); addFlags(Intent.FLAG_RECEIVER_FOREGROUND) }, flag)
             val n = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(ctx, "guoplus_toggle") else @Suppress("DEPRECATION") android.app.Notification.Builder(ctx)
-            n.setContentTitle("果+"); n.setContentText(if (gMasterOn) "已启用" else "已停用"); n.setSmallIcon(android.R.drawable.ic_menu_view); n.setOngoing(true)
+            n.setContentTitle("红果助手"); n.setContentText(if (gMasterOn) "已启用" else "已停用"); n.setSmallIcon(android.R.drawable.ic_menu_view); n.setOngoing(true)
             n.setContentIntent(pi(9999, "$gPkg.GuoPlus.TOGGLE"))
             n.addAction(android.R.drawable.ic_menu_view, if (gMasterOn) "隐藏" else "显示", pi(10001, "$gPkg.GuoPlus.TOGGLE"))
             n.addAction(android.R.drawable.ic_menu_edit, "面板", pi(10002, "$gPkg.GuoPlus.OPEN_PANEL"))

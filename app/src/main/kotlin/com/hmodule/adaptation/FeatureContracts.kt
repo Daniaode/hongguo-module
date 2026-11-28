@@ -76,7 +76,7 @@ object FeatureContracts {
             }
             "comments" -> {
                 cls("rightViewAgency", n.rightViewAgency)
-                field("rightView", n.rightViewAgency, "p", "Lcom/dragon/read/component/shortvideo/impl/rightview/ShortSeriesRightView;")
+                field("rightView", n.rightViewAgency, n.rightViewAgencyField, "Lcom/dragon/read/component/shortvideo/impl/rightview/ShortSeriesRightView;")
                 method("rightViewAgencyEventMethod", n.rightViewAgency, n.rightViewAgencyEventMethod, listOf("Landroid/os/Bundle;", "Ljava/lang/String;"))
                 n.doubleTapHandlers.forEachIndexed { i, owner -> cls("handler.$i", owner) }
                 n.doubleTapHandlers.filter { it != n.doubleTapLikeView }.forEachIndexed { i, owner -> method("onDoubleTap.$i", owner, "onDoubleTap", listOf("Landroid/view/MotionEvent;"), "Z") }

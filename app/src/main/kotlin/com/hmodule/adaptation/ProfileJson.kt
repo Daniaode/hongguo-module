@@ -114,6 +114,7 @@ object ProfileJson {
             doubleTapHandlers = strings(json, "doubleTapHandlers"),
             rightViewAgency = json.getString("rightViewAgency"),
             rightViewAgencyEventMethod = json.getString("rightViewAgencyEventMethod"),
+            rightViewAgencyField = json.optString("rightViewAgencyField", "p"),
             kmpAcctService = strings(json, "kmpAcctService"),
             kmpVipModel = json.getString("kmpVipModel"),
             hideIdNames = strings(json, "hideIdNames"),

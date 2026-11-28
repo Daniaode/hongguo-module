@@ -12,8 +12,10 @@ import java.net.URL
 
 object UpdateChecker {
 
-    const val REPO_URL = "https://github.com/wchunlin1006/HGModule"
+    const val REPO_URL = "https://github.com/Daniaode/hongguo-module"
     const val RELEASES_URL = "$REPO_URL/releases/latest"
+    /** Adaptation profiles live in the same repo so the host can refresh them online. */
+    const val ADAPTATION_BASE_URL = "$REPO_URL/releases/download/Adaptation/"
 
     @Volatile var currentVersion: String = ""
         private set
@@ -103,7 +105,7 @@ object UpdateChecker {
             if (status == 404) return null
             require(status == 200) { "GitHub HTTP $status" }
             val html = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            return Regex("""/wchunlin1006/HGModule/releases/tag/([^"'\s<>?]+)""").find(html)
+            return Regex("""/Daniaode/hongguo-module/releases/tag/([^"'\s<>?]+)""").find(html)
                 ?.groupValues?.get(1)?.removePrefix("v")?.trim()
         } finally {
             conn.disconnect()

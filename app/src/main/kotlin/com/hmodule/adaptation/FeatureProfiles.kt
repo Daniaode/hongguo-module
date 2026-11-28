@@ -19,7 +19,7 @@ object FeatureProfiles {
         "controls" to "useLegacySeedIds structuralFullscreenWatch progressBar hideView1 hideView2 hideIdNames progressIdNames staticHideIds staticProgressIds pauseRestoreIds controlTargets clearHostNames bottomBackdropName mainNavNames fullSeriesNames pauseRestoreNames",
         "quality" to "resolutionController resolutionModelMethods resolutionEngineField resolutionApplyMethod",
         "speed" to "speedPlayerClass speedControllerClass speedSetMethod speedCacheMethod",
-        "comments" to "doubleTapHandlers rightViewAgency rightViewAgencyEventMethod doubleTapLikeView doubleTapLikeMethod doubleTapHolderLikeMethod",
+        "comments" to "doubleTapHandlers rightViewAgency rightViewAgencyEventMethod rightViewAgencyField doubleTapLikeView doubleTapLikeMethod doubleTapHolderLikeMethod",
         "settings" to "settingsListMethods settingsItemClass settingsClickClass settingsStyle",
         "drawer" to "nativeDrawer drawerActionClass drawerTitleMethod drawerProviderField drawerClickMethod drawerBindMethods drawerTitleResource",
         "ads" to "adVideoEndShowMethod pauseAdEntryClass pauseAdEntryMethod",

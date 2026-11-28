@@ -111,7 +111,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(16), dp(16), dp(16), dp(28))
             }
-            if (index == 0) content.addView(MiuixUi.text(this, "果+", 26f, p.text, true).apply {
+            if (index == 0) content.addView(MiuixUi.text(this, "红果助手", 26f, p.text, true).apply {
                 setPadding(0, dp(4), 0, dp(28))
             }) else content.addView(MiuixUi.header(this, if (index == 1) "模块设置" else "设置") {
                 selectedPage = 0; renderPage()
@@ -154,7 +154,10 @@ class MainActivity : Activity() {
                     val value = if (pkg == TargetNames.OVERSEA_PACKAGE) "$version · 海外版" else version
                     val exact = com.hmodule.adaptation.AdaptationStore.exact(pkg, version, installed.longVersionCode)
                     val neighbour = if (exact == null) com.hmodule.adaptation.AdaptationStore.nearest(pkg, version) else null
-                    val partial = exact?.features?.any { it.outcome != "PASS" } == true
+                    // UNSUPPORTED means the host no longer ships the capability at all
+                    // (e.g. the OLED layer is gone in 7.4.x). That is not an adaptation
+                    // gap, so only UNVERIFIED counts against completeness.
+                    val partial = exact?.features?.any { it.outcome == "UNVERIFIED" } == true
                     val status = if (partial) "部分适配" else if (TargetNames.isSupported(pkg, version, installed.longVersionCode)) null else if (neighbour != null) "部分适配" else "未适配"
                     MiuixUi.addRow(info, information(title, value, status))
                 }

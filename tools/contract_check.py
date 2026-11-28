@@ -42,7 +42,7 @@ KEYS = {
     "controls": "useLegacySeedIds structuralFullscreenWatch progressBar hideView1 hideView2 hideIdNames progressIdNames staticHideIds staticProgressIds pauseRestoreIds controlTargets clearHostNames bottomBackdropName mainNavNames fullSeriesNames pauseRestoreNames",
     "quality": "resolutionController resolutionModelMethods resolutionEngineField resolutionApplyMethod",
     "speed": "speedPlayerClass speedControllerClass speedSetMethod speedCacheMethod",
-    "comments": "doubleTapHandlers rightViewAgency rightViewAgencyEventMethod doubleTapLikeView doubleTapLikeMethod doubleTapHolderLikeMethod",
+    "comments": "doubleTapHandlers rightViewAgency rightViewAgencyEventMethod rightViewAgencyField doubleTapLikeView doubleTapLikeMethod doubleTapHolderLikeMethod",
     "settings": "settingsListMethods settingsItemClass settingsClickClass settingsStyle",
     "drawer": "nativeDrawer drawerActionClass drawerTitleMethod drawerProviderField drawerClickMethod drawerBindMethods drawerTitleResource",
     "ads": "adVideoEndShowMethod pauseAdEntryClass pauseAdEntryMethod",
@@ -194,7 +194,7 @@ for feat in prof["features"]:
         meth("autoPlaySpeed", "com.dragon.read.component.shortvideo.impl.autoplay.o", "setSpeed", ["F"])
     elif fid == "comments":
         cls("rightViewAgency", n["rightViewAgency"])
-        fld("rightView", n["rightViewAgency"], "p", "Lcom/dragon/read/component/shortvideo/impl/rightview/ShortSeriesRightView;")
+        fld("rightView", n["rightViewAgency"], n.get("rightViewAgencyField") or "p", "Lcom/dragon/read/component/shortvideo/impl/rightview/ShortSeriesRightView;")
         meth("rightViewAgencyEventMethod", n["rightViewAgency"], n["rightViewAgencyEventMethod"], ["Landroid/os/Bundle;", "Ljava/lang/String;"])
         for i, o in enumerate(n["doubleTapHandlers"]):
             cls("handler.%d" % i, o)

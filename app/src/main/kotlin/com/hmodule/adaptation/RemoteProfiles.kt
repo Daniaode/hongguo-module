@@ -6,7 +6,7 @@ import java.security.MessageDigest
 
 /** Validates data before the caller commits anything. The manifest never supplies arbitrary URLs. */
 object RemoteProfiles {
-    const val BASE_URL = "https://raw.githubusercontent.com/wchunlin1006/HGModule/main/adaptation/"
+    const val BASE_URL = "https://raw.githubusercontent.com/Daniaode/hongguo-module/main/adaptation/"
     data class Entry(val file: String, val pkg: String, val version: String, val code: Long,
         val revision: Int, val sha256: String)
     data class Result(val checked: Int, val profiles: List<AdaptationProfile>)

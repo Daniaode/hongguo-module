@@ -464,19 +464,38 @@
       "id": "comments",
       "title": "双击评论区",
       "contract": "comments-v1",
-      "outcome": "UNVERIFIED",
+      "outcome": "PASS",
       "mappings": {
         "doubleTapHandlers": [
           "ed5.p0",
           "com.dragon.read.component.shortvideo.impl.fullscreen.i$d"
         ],
-        "rightViewAgency": "",
-        "rightViewAgencyEventMethod": "",
+        "rightViewAgency": "com.dragon.read.component.shortvideo.impl.inject.view.RightViewAgencyProductDelegateImpl",
+        "rightViewAgencyEventMethod": "l",
         "doubleTapLikeView": "",
         "doubleTapLikeMethod": "",
-        "doubleTapHolderLikeMethod": ""
+        "doubleTapHolderLikeMethod": "",
+        "rightViewAgencyField": "k"
       },
       "delegates": [
+        {
+          "key": "rightViewAgency",
+          "kind": "class",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/RightViewAgencyProductDelegateImpl;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "rightView",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/RightViewAgencyProductDelegateImpl;->k:Lcom/dragon/read/component/shortvideo/impl/rightview/ShortSeriesRightView;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "rightViewAgencyEventMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/RightViewAgencyProductDelegateImpl;->l(Landroid/os/Bundle;Ljava/lang/String;)V",
+          "status": "SUCCESS"
+        },
         {
           "key": "handler.0",
           "kind": "class",
