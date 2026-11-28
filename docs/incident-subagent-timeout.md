@@ -135,3 +135,60 @@ function resolveSubagentRunDurationMs(timeoutSeconds) {
 **告警文案给的修复建议，要先去日志里核对真实数值再动手。**
 这次的文案指向 `agents.defaults.timeoutSeconds`，
 而真实值是 `runTimeoutSeconds` 传进 `embedded run timeout` 的 —— 差一个层级。
+
+---
+
+## 后续处理（22:21）
+
+### 归档子会话产出的工具
+
+删除会话前检查工作目录，发现子会话留下了 **57 个 Python 分析脚本 + 中间结果**
+（`/root/hongguo/adaptation-out/.work`，含 372MB pickle 缓存）。这些不在 git 追踪范围内，
+直接删会话会一起丢。
+
+已归档（排除 pickle/dex，只留脚本与文本结果）：
+
+```
+hongguo/archive/cn-adapt-subagent-tools.tar.gz     1.3MB / 74 项
+/root/hongguo/archive/cn-adapt-subagent-tools.tar.gz
+```
+
+其中较有价值的：
+
+| 脚本 | 用途 |
+|---|---|
+| `dd.py` | 按 dex 提取指定类的完整 dexdump |
+| `mshow.py` | 从 dexdump 文本里看方法体/调用点 |
+| `idtree.py` | 解析 `res/` 布局 XML 的 id 树，用于资源定位 |
+| `q.py` | 按类名查询索引（show/sub 子命令） |
+| `findlayout.py` / `findids.py` | 反查某 id 属于哪个布局 |
+| `gen_cn74732.py` | **从验证过的锚点生成 v2 档案**，可运行模板 |
+
+`gen_cn74732.py` 值得复用：它是「先定位、再生成、生成时校验」的流程，
+比手写 JSON 可靠。
+
+### 删除会话
+
+```
+sessions delete --sessionKey agent:main:subagent:79d51963-... --deleteTranscript
+→ ok: true, deleted: true
+```
+
+会话记录与事件日志都已清除：
+
+| 检查项 | 结果 |
+|---|---|
+| `session_state_events` 中 `79d51963` 行 | 0（原 2） |
+| 总事件数 | 39 → 36（含 22:15 删的告警 + 2 条会话事件） |
+| `pragma integrity_check` | ok |
+| 转写稿 | 已归档为 `.zst`（290KB，可恢复） |
+| 会话列表 | 19 → 18，该条已消失 |
+
+**注意**：`deleteTranscript: true` 是「归档」而非物理删除 ——
+转写稿被压成 `.zst` 放在 `agents/main/sessions/`，需要时可解压恢复。
+
+### 记忆已更新
+
+结论与归档位置写入 `MEMORY.md`，并记录一条教训：
+**删除会话前先看工作目录**，`git` 不追踪这些中间产物，
+直接删会话会让几十个脚本一起蒸发。
