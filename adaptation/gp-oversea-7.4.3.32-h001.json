@@ -1,0 +1,659 @@
+{
+  "schemaVersion": 2,
+  "hookContract": "guoplus-hooks-v1",
+  "revision": 1,
+  "versionCode": 74332,
+  "profileId": "GP-7.4.3.32",
+  "host": {
+    "packageName": "com.phoenix.read.oversea.gp",
+    "versionName": "7.4.3.32"
+  },
+  "features": [
+    {
+      "id": "playback",
+      "title": "播放与暂停状态",
+      "contract": "playback-v1",
+      "outcome": "UNVERIFIED",
+      "mappings": {
+        "shortHolder": "x35.b0",
+        "holderBaseS1": "x35.p0",
+        "shortStateMethod": "",
+        "shortMaskMethod": "R3",
+        "shortControlsMethod": "",
+        "shortConfigMethod": "F4",
+        "shortLayoutResetMethod": "I4",
+        "shortLandscapeMethod": "",
+        "shortMaskField": "v3",
+        "shortNativeClearField": "",
+        "shortCleanManagerField": "",
+        "playbackState": "",
+        "delayedPauseRestore": false
+      },
+      "delegates": [
+        {
+          "key": "shortHolder",
+          "kind": "class",
+          "descriptor": "Lx35/b0;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "holderBaseS1",
+          "kind": "class",
+          "descriptor": "Lx35/p0;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "shortMaskMethod",
+          "kind": "method",
+          "descriptor": "Lx35/b0;->R3(Z)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "shortConfigMethod",
+          "kind": "method",
+          "descriptor": "Lx35/b0;->F4(Landroid/content/res/Configuration;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "shortLayoutResetMethod",
+          "kind": "method",
+          "descriptor": "Lx35/b0;->I4()V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "shortMaskField",
+          "kind": "field",
+          "descriptor": "Lx35/b0;->v3:Landroid/view/View;",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "playback_layout",
+      "title": "播放布局恢复",
+      "contract": "playback_layout-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "homeFragmentMaskMethod": "z1",
+        "homeFragmentMaskField": "e",
+        "seriesFragmentRefreshMethod": "Ud",
+        "seriesPagerGetter": "eh",
+        "seriesHolderGetter": "Q0",
+        "seriesLayoutFields": [
+          "i",
+          "j",
+          "q",
+          "l",
+          "m",
+          "r"
+        ],
+        "fixedToolbarShowMethod": "K",
+        "customizeToolbarShowMethod": "G",
+        "customizeToolbarApplyMethod": "H",
+        "toolbarBase": ""
+      },
+      "delegates": [
+        {
+          "key": "homeFragmentMaskMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/SeriesBookMallTabFragment;->z1(Z)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "homeFragmentMaskField",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/SeriesBookMallTabFragment;->e:Landroid/view/View;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesFragmentRefreshMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->Ud(ZZ)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesPagerGetter",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->eh()Lcom/dragon/read/component/shortvideo/impl/v2/view/adapter/f;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesHolderGetter",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/view/adapter/a;->Q0()Lcom/dragon/read/recyler/AbsRecyclerViewHolder;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesLayout.i",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->i:Landroid/widget/RelativeLayout;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesLayout.j",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->j:Landroidx/viewpager2/widget/ViewPager2;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesLayout.q",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->q:Lcom/dragon/read/component/shortvideo/impl/v2/ViewPager2Container;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesLayout.l",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->l:Landroid/widget/FrameLayout;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesLayout.m",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->m:Landroid/widget/FrameLayout;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "seriesLayout.r",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/ShortSeriesSingleFragment;->r:Landroid/widget/FrameLayout;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "fixedToolbarShowMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/pages/video/layers/toolbarlayer/ToolbarLayerFixed;->K(Z)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "customizeToolbarShowMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/pages/video/customizelayers/CustomizeToolbarLayer;->G(Z)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "customizeToolbarApplyMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/pages/video/customizelayers/CustomizeToolbarLayer;->H(ZZZ)V",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "controls",
+      "title": "精简控件与透明度",
+      "contract": "controls-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "useLegacySeedIds": false,
+        "structuralFullscreenWatch": true,
+        "progressBar": "com.dragon.read.component.seriessdk.ui.progressbarlayer.SeriesProhibitVerticalScrollSeekBar",
+        "hideView1": "",
+        "hideView2": "",
+        "hideIdNames": [],
+        "progressIdNames": [
+          "seek_bar_root",
+          "fullscreen_seek_bar"
+        ],
+        "staticHideIds": [],
+        "staticProgressIds": [],
+        "pauseRestoreIds": [],
+        "controlTargets": {
+          "like_btn": "like",
+          "comment_btn": "comment",
+          "share_btn": "share",
+          "short_series_follow_container": "author_follow",
+          "seek_bar_root": "progress",
+          "fullscreen_seek_bar": "progress",
+          "series_info_panel_container": "series_info",
+          "base_info_container": "series_info",
+          "danmaku_switch_button": "danmaku_entry",
+          "speed_tv": "playback_speed",
+          "more_btn": "player_more",
+          "enter_episode_and_full_screen_container": "episode_selector",
+          "fullscreen_iv": "fullscreen_switch"
+        },
+        "clearHostNames": [],
+        "bottomBackdropName": "bottom_tab_mask",
+        "mainNavNames": [],
+        "fullSeriesNames": [],
+        "pauseRestoreNames": []
+      },
+      "delegates": [
+        {
+          "key": "progressBar",
+          "kind": "class",
+          "descriptor": "Lcom/dragon/read/component/seriessdk/ui/progressbarlayer/SeriesProhibitVerticalScrollSeekBar;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "authorDeclaration",
+          "kind": "class",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/infobottom/ShortSeriesInfoBottomView;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.like_btn",
+          "kind": "resource",
+          "descriptor": "id/like_btn",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.comment_btn",
+          "kind": "resource",
+          "descriptor": "id/comment_btn",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.share_btn",
+          "kind": "resource",
+          "descriptor": "id/share_btn",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.short_series_follow_container",
+          "kind": "resource",
+          "descriptor": "id/short_series_follow_container",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.seek_bar_root",
+          "kind": "resource",
+          "descriptor": "id/seek_bar_root",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.fullscreen_seek_bar",
+          "kind": "resource",
+          "descriptor": "id/fullscreen_seek_bar",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.series_info_panel_container",
+          "kind": "resource",
+          "descriptor": "id/series_info_panel_container",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.base_info_container",
+          "kind": "resource",
+          "descriptor": "id/base_info_container",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.danmaku_switch_button",
+          "kind": "resource",
+          "descriptor": "id/danmaku_switch_button",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.speed_tv",
+          "kind": "resource",
+          "descriptor": "id/speed_tv",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.more_btn",
+          "kind": "resource",
+          "descriptor": "id/more_btn",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.enter_episode_and_full_screen_container",
+          "kind": "resource",
+          "descriptor": "id/enter_episode_and_full_screen_container",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.fullscreen_iv",
+          "kind": "resource",
+          "descriptor": "id/fullscreen_iv",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.bottom_tab_mask",
+          "kind": "resource",
+          "descriptor": "id/bottom_tab_mask",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "quality",
+      "title": "默认画质",
+      "contract": "quality-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "resolutionController": "i35.x",
+        "resolutionModelMethods": [
+          "O",
+          "R"
+        ],
+        "resolutionEngineField": "h",
+        "resolutionApplyMethod": "S"
+      },
+      "delegates": [
+        {
+          "key": "resolutionController",
+          "kind": "class",
+          "descriptor": "Li35/x;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resolutionEngineField",
+          "kind": "field",
+          "descriptor": "Li35/x;->h:Lcom/ss/ttvideoengine/TTVideoEngine;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resolutionApplyMethod",
+          "kind": "method",
+          "descriptor": "Li35/x;->S(Lcom/ss/ttvideoengine/Resolution;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resolutionModel.O",
+          "kind": "method",
+          "descriptor": "Li35/x;->O(Lcom/ss/ttvideoengine/model/VideoModel;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resolutionModel.R",
+          "kind": "method",
+          "descriptor": "Li35/x;->R(Lcom/ss/ttvideoengine/model/VideoModel;JLjava/lang/String;Lcom/dragon/read/component/shortvideo/data/saas/video/SaasVideoData;)V",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "speed",
+      "title": "默认倍速",
+      "contract": "speed-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "speedPlayerClass": "i35.x",
+        "speedControllerClass": "com.dragon.read.component.shortvideo.impl.v2.view.adapter.a",
+        "speedSetMethod": "F2",
+        "speedCacheMethod": "D1"
+      },
+      "delegates": [
+        {
+          "key": "setPlaySpeed",
+          "kind": "method",
+          "descriptor": "Li35/x;->setPlaySpeed(I)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "speedSetMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/view/adapter/a;->F2(ZFZ)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "speedCacheMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/view/adapter/a;->D1(Ljava/lang/String;)F",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "getCurrentPlaySpeed",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/v2/view/adapter/a;->getCurrentPlaySpeed()I",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "autoPlaySpeed",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/autoplay/o;->setSpeed(F)V",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "comments",
+      "title": "双击评论",
+      "contract": "comments-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "doubleTapHandlers": [
+          "do4.a",
+          "com.dragon.read.component.shortvideo.impl.fullscreen.i$d"
+        ],
+        "rightViewAgency": "com.dragon.read.component.shortvideo.impl.inject.view.l7",
+        "rightViewAgencyEventMethod": "u",
+        "doubleTapLikeView": "",
+        "doubleTapLikeMethod": "",
+        "doubleTapHolderLikeMethod": ""
+      },
+      "delegates": [
+        {
+          "key": "rightViewAgency",
+          "kind": "class",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/l7;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "rightView",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/l7;->p:Lcom/dragon/read/component/shortvideo/impl/rightview/ShortSeriesRightView;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "rightViewAgencyEventMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/l7;->u(Landroid/os/Bundle;Ljava/lang/String;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "handler.0",
+          "kind": "class",
+          "descriptor": "Ldo4/a;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "handler.1",
+          "kind": "class",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/fullscreen/i$d;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "onDoubleTap.0",
+          "kind": "method",
+          "descriptor": "Ldo4/a;->onDoubleTap(Landroid/view/MotionEvent;)Z",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "onDoubleTap.1",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/fullscreen/i$d;->onDoubleTap(Landroid/view/MotionEvent;)Z",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "红果设置入口",
+      "contract": "settings-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "settingsListMethods": [
+          "m1",
+          "n1"
+        ],
+        "settingsItemClass": "q96.e",
+        "settingsClickClass": "q96.b",
+        "settingsStyle": "oversea-arrow"
+      },
+      "delegates": [
+        {
+          "key": "settingsList.m1",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/biz/impl/mine/settings/SettingsActivity;->m1(Lcom/dragon/read/recyler/c;)Ljava/util/List;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "settingsList.n1",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/biz/impl/mine/settings/SettingsActivity;->n1(Lcom/dragon/read/recyler/c;)Ljava/util/List;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "itemConstructor",
+          "kind": "method",
+          "descriptor": "Lq96/e;-><init>()V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "itemTitle",
+          "kind": "field",
+          "descriptor": "Lq96/e;->e:Ljava/lang/CharSequence;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "itemClick",
+          "kind": "method",
+          "descriptor": "Lq96/b;->onClick(Landroid/view/View;)V",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "drawer",
+      "title": "长按播放抽屉",
+      "contract": "drawer-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "nativeDrawer": true,
+        "drawerActionClass": "com.dragon.read.component.shortvideo.impl.moredialog.action.a",
+        "drawerTitleMethod": "g",
+        "drawerProviderField": "k",
+        "drawerClickMethod": "d",
+        "drawerBindMethods": [
+          "onBind",
+          "q2"
+        ],
+        "drawerTitleResource": "action_text"
+      },
+      "delegates": [
+        {
+          "key": "drawerProviderField",
+          "kind": "field",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/moredialog/action/a;->k:Lcm4/d;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "drawerConstructor",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/moredialog/action/a;-><init>(Lcm4/d;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "drawerTitleMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/moredialog/action/a;->g(Ljava/lang/String;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "drawerClickMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/moredialog/action/a;->d(Landroid/view/View;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "drawerBind.onBind",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/moredialog/ShortSeriesMorePanelDialogV2$b;->onBind(Ljava/lang/Object;I)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "drawerBind.q2",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/moredialog/ShortSeriesMorePanelDialogV2$b;->q2(Lcom/dragon/read/component/shortvideo/impl/moredialog/action/o;I)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.action_text",
+          "kind": "resource",
+          "descriptor": "id/action_text",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "ads",
+      "title": "播放广告入口",
+      "contract": "ads-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "adVideoEndShowMethod": "A",
+        "pauseAdEntryClass": "com.dragon.read.component.shortvideo.impl.inject.view.w4",
+        "pauseAdEntryMethod": "b"
+      },
+      "delegates": [
+        {
+          "key": "adVideoEndShowMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/pages/video/layers/advideoendlayer/AdVideoEndLayer;->A()V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "pauseAdEntryMethod",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/component/shortvideo/impl/inject/view/w4;->b(Landroid/view/View;Z)V",
+          "status": "SUCCESS"
+        }
+      ]
+    },
+    {
+      "id": "brightness",
+      "title": "OLED保护映射",
+      "contract": "brightness-v1",
+      "outcome": "UNSUPPORTED",
+      "mappings": {
+        "oledBright": "",
+        "oledBrightAction": ""
+      },
+      "delegates": []
+    },
+    {
+      "id": "membership",
+      "title": "会员模型映射",
+      "contract": "membership-v1",
+      "outcome": "PASS",
+      "mappings": {
+        "kmpAcctService": [
+          "com.dragon.read.kmp.service.t0",
+          "com.dragon.read.kmp.service.y",
+          "oc3.l"
+        ],
+        "kmpVipModel": "v16.l"
+      },
+      "delegates": [
+        {
+          "key": "kmpVipModel",
+          "kind": "class",
+          "descriptor": "Lv16/l;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "getVipInfo.0",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/kmp/service/t0;->getVipInfo()Lv16/l;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "getVipInfo.1",
+          "kind": "method",
+          "descriptor": "Lcom/dragon/read/kmp/service/y;->getVipInfo()Lv16/l;",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "getVipInfo.2",
+          "kind": "method",
+          "descriptor": "Loc3/l;->getVipInfo()Lv16/l;",
+          "status": "SUCCESS"
+        }
+      ]
+    }
+  ]
+}

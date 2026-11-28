@@ -1,0 +1,17 @@
+# 本地构建产物
+build/
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# 签名材料：keystore 与口令绝不入库（只提交 example）
+keystore.jks
+keystore.properties
+*.jks
+*.keystore
+
+# 宿主样本与临时产物
+apks/
+out/
+*.apk.bak
