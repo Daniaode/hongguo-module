@@ -3015,11 +3015,32 @@ object Hooks {
         ctx.resources.displayMetrics.widthPixels
     } catch (_: Throwable) { 1080 }
 
+    /**
+     * Field assignment that survives re-obfuscation.
+     *
+     * Host field layouts shift between versions: the "show arrow" flag is `Z` on
+     * one build and an `I` style index on another, and a raw `Field.set` throws
+     * (and is swallowed) on a type mismatch — the style then silently does
+     * nothing. Coerce instead, and report a genuine mismatch as failure.
+     */
     private fun setFieldValue(instance: Any, fieldName: String, value: Any?): Boolean {
         var clazz: Class<*>? = instance.javaClass
         while (clazz != null) {
             try {
-                clazz.getDeclaredField(fieldName).apply { isAccessible = true }.set(instance, value)
+                val field = clazz.getDeclaredField(fieldName).apply { isAccessible = true }
+                val type = field.type
+                val coerced: Any? = when {
+                    value == null -> null
+                    type == Boolean::class.javaPrimitiveType || type == java.lang.Boolean::class.java ->
+                        if (value is Boolean) value else return false
+                    type == Int::class.javaPrimitiveType || type == java.lang.Integer::class.java -> when (value) {
+                        is Boolean -> if (value) 1 else 0
+                        is Number -> value.toInt()
+                        else -> return false
+                    }
+                    else -> value
+                }
+                field.set(instance, coerced)
                 return true
             } catch (_: Throwable) {}
             clazz = clazz.superclass
@@ -3052,13 +3073,9 @@ object Hooks {
 
     private fun nativeSettingsSpec(): NativeSettingsSpec = when {
         !featureEnabled("settings") || gNames.profileId.startsWith("COMPAT-") || gNames.profileId == "UNSUPPORTED" -> NativeSettingsSpec(emptySet(), "", "", null, "")
-        gPkg == TargetNames.OVERSEA_PACKAGE -> NativeSettingsSpec(
-            listMethods = setOf("e1", "f1"),
-            itemClass = "vr5.e",
-            clickClass = "vr5.b",
-            checkedClass = null,
-            style = "oversea-arrow",
-        )
+        // The adaptation profile drives this for every host, including overseas.
+        // A hard-coded overseas branch used to point at vr5.e/vr5.b, which no
+        // longer exist in 7.4.3.32; it silently shadowed the profile's q96.e/b.
         gNames.settingsItemClass.isNotBlank() -> NativeSettingsSpec(
             listMethods = gNames.settingsListMethods.toSet(), itemClass = gNames.settingsItemClass,
             clickClass = gNames.settingsClickClass, checkedClass = null, style = gNames.settingsStyle,

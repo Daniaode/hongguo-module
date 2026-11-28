@@ -41,6 +41,21 @@
 修复后两份档案均 0 失败 —— 说明**缺陷在验证工具，不在档案**，
 但如果没有这层验证就发布，会误判档案损坏。
 
+### 1.2.2 第三类缺陷：硬编码分支遮蔽适配档案
+
+`Hooks.nativeSettingsSpec()` 里有一条 `gPkg == OVERSEA_PACKAGE` 的硬编码分支，
+指向 `vr5.e`/`vr5.b`。这两个类在 GP 7.4.3.32 里**已不存在**，
+而该分支排在档案判断之前 —— 也就是说**档案里正确的 `q96.e`/`q96.b` 永远轮不到**，
+设置页入口在海外版静默失效，且所有静态/运行时校验都发现不了
+（它们只验档案本身，不验代码是否真的用了档案）。
+
+同时 `setFieldValue` 用裸 `Field.set`：CN 的 `i` 是 `I`、GP 的 `i` 是 `Z`，
+写 `true` 到 `int` 字段抛异常后被 `catch` 吞掉，样式设置静默无效。
+
+修复：
+- 删除硬编码分支，一律以档案为准（`gNames.settingsItemClass` 非空即用档案）。
+- `setFieldValue` 按目标字段类型转换（Boolean↔Int），真不兼容才返回失败。
+
 ### 1.3 第二类缺陷：可解析 ≠ 可用
 
 运行时反射能证明“成员存在”，但不能证明“模块愿意用它”。
@@ -134,7 +149,7 @@ contract_check.py adaptation/gp-oversea-7.4.3.32-h001.json -> CONTRACT OK
 ## 4. 单元测试
 
 ```
-30 suites / 197 tests / failures=0 / errors=0 / skipped=0
+31 suites / 203 tests / failures=0 / errors=0 / skipped=0
 ```
 
 覆盖重点：
@@ -146,6 +161,7 @@ contract_check.py adaptation/gp-oversea-7.4.3.32-h001.json -> CONTRACT OK
 | AdBlockHostsTest | 8 | 17 域名、大小写、后缀族、allowlist、URL 兜底 |
 | ShippedProfilesTest | 5 | 4 份档案可解析、文件名↔版本、PASS 必须有映射、manifest 摘要 |
 | ScreenFillPolicyTest | 7 | 画面铺满五档、OFF 是唯一 no-op、轴定向裁切 |
+| FieldCoercionTest | 6 | 设置样式字段的 Boolean/Int 类型漂移与拒绝路径 |
 | FloatingNavigationTest 等 | 165 | 原有控件/频道/画质/抽屉/配置行为 |
 
 ## 5. 未验证项（明确声明）
@@ -164,9 +180,3 @@ contract_check.py adaptation/gp-oversea-7.4.3.32-h001.json -> CONTRACT OK
 
 建议下一轮：在一台 arm64 + LSPosed 设备上按
 `docs/verification-checklist.md` 逐项复测。
-
-## 6. 复核记录
-
-子代理回报后对本报告的修正过程（两个真实缺陷及其修复）见
-`docs/review-notes.md`。要点：判定标准已从 "broken=0" 升级为
-"静态索引 + 运行时反射 + 契约" 三道闸全绿。
