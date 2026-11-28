@@ -62,12 +62,12 @@ enum class PurifyTarget(val key: String, val title: String, val description: Str
         "空闲时从 1s 降到 5s，播放中只响应事件", "省电"),
     POWER_STOP_BACKGROUND("power_stop_background", "后台停止刷新",
         "应用进入后台后暂停一切 UI 扫描与定时任务", "省电"),
-    POWER_DISABLE_ANIM("power_disable_anim", "降低动效",
-        "关闭模块自身动画与非必要过渡", "省电"),
     POWER_THROTTLE_LOG("power_throttle_log", "精简日志",
         "只在出错时写文件，减少 IO 唤醒", "省电"),
+    POWER_DISABLE_ANIM("power_disable_anim", "降低动效",
+        "本模块默认不使用动画过渡（已满足），此开关为确认项", "省电"),
     POWER_NO_WAKELOCK("power_no_wakelock", "不持有唤醒锁",
-        "确保模块自身不申请 WakeLock / 前台服务", "省电"),
+        "本模块默认不申请 WakeLock（已满足），此开关为确认项", "省电"),
     ;
 
     companion object {

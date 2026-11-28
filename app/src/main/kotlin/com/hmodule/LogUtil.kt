@@ -25,6 +25,9 @@ object LogUtil {
     private val fileFormat = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault())
 
     private val counters = mutableMapOf<String, Int>()
+
+    /** When the 省电 "精简日志" switch is on, only warnings/errors are written. */
+    @Volatile var throttleEnabled: Boolean = false
     private var lastDiagDump = 0L
 
     @Synchronized
@@ -57,6 +60,7 @@ object LogUtil {
 
     @Synchronized
     fun info(msg: String) {
+        if (throttleEnabled) return
         write("INFO", msg)
         Log.i(LOG_TAG, msg)
     }
@@ -81,17 +85,20 @@ object LogUtil {
 
     @Synchronized
     fun debug(msg: String) {
+        if (throttleEnabled) return
         write("DEBUG", msg)
         Log.d(LOG_TAG, msg)
     }
 
     @Synchronized
     fun incr(key: String) {
+        if (throttleEnabled) return
         counters[key] = (counters[key] ?: 0) + 1
     }
 
     @Synchronized
     fun diagDump(force: Boolean = false) {
+        if (throttleEnabled) return
         val now = System.currentTimeMillis()
         if (!force && (now - lastDiagDump) < 10000) return
         lastDiagDump = now

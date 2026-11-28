@@ -1,5 +1,29 @@
 # 更新日志
 
+## v2.3.0
+
+### 修复：净化页大量“空壳开关”真正接线
+上一版净化页 25 个开关里有 12 个只有 UI、没有任何代码读取，打开即“不生效”。
+本轮逐个接线/实现：
+
+| 开关 | 处理 |
+|---|---|
+| 屏蔽暂停广告 / 片尾广告 / 信息流广告 / 悬浮挂件 | 接线到各自 hook（gPauseAdOn/gEndAdOn/gFeedAdOn/gFloatWidgetOn），独立于功能页 ad_block |
+| 净化首页入口 / 净化底栏 | 接线到控件精简 ControlTarget（独立于“精简控件”开关）|
+| 净化设置项 / 隐藏检查更新 | TextView.setText 文本匹配（与“我的页”同机制）|
+| 精简分享面板 | Dialog.show 文本匹配，保留“复制链接/更多”，隐藏第三方渠道 |
+| 精简日志 | LogUtil.throttleEnabled |
+| 降低动效 / 不持唤醒锁 | 模块本就无动画、无 WakeLock，如实标注为“确认项”|
+
+### 之前的修复（本版一并包含）
+- “我的页”净化：hook 从 onAttachedToWindow 改为 TextView.setText（旧时机文本未绑定，永不命中）
+- GP 默认画质 720P：加控制器 V()[Resolution 兜底 + TTVideoEngine.configResolution 强制兜底
+- 双击点赞与清屏冲突：左半屏切清屏，右半屏交还宿主原生点赞
+
+### 功能适配矩阵
+新增 `docs/feature-matrix.md`，逐项标注 CN / Google Play 适配情况。
+
+
 ## v2.2.0
 
 ### 修复（海外版 Google Play）

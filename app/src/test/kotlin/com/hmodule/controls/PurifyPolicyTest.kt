@@ -34,7 +34,7 @@ class PurifyPolicyTest {
             assertTrue("unexpected $target", target.group == "广告" || target.group == "弹窗")
         }
         assertFalse(PurifyTarget.POWER_STOP_BACKGROUND in PurifyTarget.presetAdsOnly)
-        assertFalse(PurifyTarget.PURIFY_HOME_ENTRIES in PurifyTarget.presetAdsOnly)
+        assertFalse(PurifyTarget.PURIFY_MINE_ENTRIES in PurifyTarget.presetAdsOnly)
     }
 
     @Test fun hostsAreOnlyBlockedWhenTheAdRuleIsOn() {

@@ -65,8 +65,30 @@ object Hooks {
     private val playbackDrawer = PlaybackDrawer(::controlPolicy, ::toggleCleanScreen) { showPanel(null) }
     private val nativePlaybackDrawer = NativePlaybackDrawer(::controlPolicy) { showPanel(null) }
 
+    /** 净化页的“净化底栏/首页入口”独立于功能页“精简控件”开关生效。 */
+    private fun purifyHidesControls(): Boolean =
+        gPurifyOn.contains(com.hmodule.controls.PurifyTarget.PURIFY_BOTTOM_TABS) ||
+            gPurifyOn.contains(com.hmodule.controls.PurifyTarget.PURIFY_HOME_ENTRIES)
+
+    /** ControlTargets that the 净化 page hides on its own, without touching 功能页. */
+    private fun purifyControlTargets(): Set<com.hmodule.controls.ControlTarget> {
+        val t = linkedSetOf<com.hmodule.controls.ControlTarget>()
+        if (gPurifyOn.contains(com.hmodule.controls.PurifyTarget.PURIFY_BOTTOM_TABS)) {
+            t += setOf(com.hmodule.controls.ControlTarget.THEATER, com.hmodule.controls.ControlTarget.MALL,
+                com.hmodule.controls.ControlTarget.EARN, com.hmodule.controls.ControlTarget.WELFARE)
+        }
+        if (gPurifyOn.contains(com.hmodule.controls.PurifyTarget.PURIFY_HOME_ENTRIES)) {
+            t += setOf(com.hmodule.controls.ControlTarget.GAME_CENTER, com.hmodule.controls.ControlTarget.WELFARE,
+                com.hmodule.controls.ControlTarget.MALL, com.hmodule.controls.ControlTarget.EARN)
+        }
+        return t
+    }
+
+    private fun controlHideEffective(): Boolean = gControlOn || purifyHidesControls()
+
     private fun controlPolicy(): ControlPolicy = ControlPolicy(
-        gMasterOn, gControlOn && featureEnabled("controls"), controlSettings?.selected() ?: emptySet(),
+        gMasterOn, controlHideEffective() && featureEnabled("controls"),
+        (controlSettings?.selected() ?: emptySet()) + purifyControlTargets(),
         gRestoreControlsOnPause && featureEnabled("playback"), gVideoPaused,
         if (featureEnabled("controls")) gControlOpacity else 100,
         gCleanScreenOn && featureEnabled("playback") && featureEnabled("controls"),
@@ -83,7 +105,7 @@ object Hooks {
             featureEnabled("playback") && featureEnabled("controls")
 
     private fun controlEffectsActive(): Boolean = gMasterOn && featureEnabled("controls") &&
-        (gControlOn || gCleanScreenOn || gControlOpacity < 100)
+        (gControlOn || gCleanScreenOn || gControlOpacity < 100 || purifyHidesControls())
 
     private fun isControlHostActivity(activity: Activity?): Boolean = activity?.javaClass?.name in setOf(
         "com.dragon.read.pages.main.MainFragmentActivity",
@@ -173,6 +195,12 @@ object Hooks {
     @Volatile private var gScreenFill = com.hmodule.controls.ScreenFill.OFF
     @Volatile private var gBackgroundStopOn = false
     private var gAdOn = false
+    // Per-type ad switches on the 净化 page. `ad_block` on the 功能 page remains
+    // the master toggle; these let a user enable only one kind without the rest.
+    private var gPauseAdOn = false
+    private var gEndAdOn = false
+    private var gFeedAdOn = false
+    private var gFloatWidgetOn = false
     private var gRefreshOff = false
     private var gNavBarOff = false
     private var gRestoreControlsOnPause = false
@@ -411,8 +439,14 @@ object Hooks {
             .filter { gPrefs!!.getBoolean(it.key, it.defaultOn) }.toSet()
         gBackgroundStopOn = com.hmodule.controls.PurifyPolicy.isOn(
             com.hmodule.controls.PurifyTarget.POWER_STOP_BACKGROUND, gPurifyOn, gMasterOn)
+        com.hmodule.LogUtil.throttleEnabled = com.hmodule.controls.PurifyPolicy.isOn(
+            com.hmodule.controls.PurifyTarget.POWER_THROTTLE_LOG, gPurifyOn, gMasterOn)
         com.hmodule.hooks.PurifyHooks.configure(gMasterOn, gPurifyOn)
         gAdOn = gPrefs!!.getBoolean("ad_block", false)
+        gPauseAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_PAUSE_AD)
+        gEndAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_END_AD)
+        gFeedAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_FEED_AD)
+        gFloatWidgetOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_FLOAT_WIDGET)
         gRefreshOff = gPrefs!!.getBoolean("pull_refresh", false)
         gNavBarOff = gPrefs!!.getBoolean("nav_bar_off", false)
         gRestoreControlsOnPause = gPrefs!!.getBoolean("restore_controls_pause", false) && featureEnabled("playback")
@@ -4226,10 +4260,10 @@ object Hooks {
             LogUtil.info("  ✓ 下载数量限制对象 Hook xh5.f")
         } catch (_: Throwable) {}
 
-        try { val c = Class.forName("com.dragon.read.component.biz.impl.BsGoldBoxServiceImpl", false, classLoader); ham(c, "tryAttach", "gb") { chain -> if (gMasterOn && gAdOn) null else chain.proceed() }; LogUtil.info("  ✓ goldBox") } catch (e: Exception) { LogUtil.warn("  BsGoldBoxServiceImpl 未找到") }
-        try { val c = Class.forName("com.bytedance.ug.sdk.novel.pendant.PlanPendantServiceImpl", false, classLoader); ham(c, "triggerEvent", "pd") { chain -> if (gMasterOn && gAdOn) null else chain.proceed() }; LogUtil.info("  ✓ pendant") } catch (e: Exception) { LogUtil.warn("  PlanPendantServiceImpl 未找到") }
+        try { val c = Class.forName("com.dragon.read.component.biz.impl.BsGoldBoxServiceImpl", false, classLoader); ham(c, "tryAttach", "gb") { chain -> if (gMasterOn && gFloatWidgetOn) null else chain.proceed() }; LogUtil.info("  ✓ goldBox") } catch (e: Exception) { LogUtil.warn("  BsGoldBoxServiceImpl 未找到") }
+        try { val c = Class.forName("com.bytedance.ug.sdk.novel.pendant.PlanPendantServiceImpl", false, classLoader); ham(c, "triggerEvent", "pd") { chain -> if (gMasterOn && gFloatWidgetOn) null else chain.proceed() }; LogUtil.info("  ✓ pendant") } catch (e: Exception) { LogUtil.warn("  PlanPendantServiceImpl 未找到") }
 
-        try { var rc: Class<*>? = null; try { rc = Class.forName("com.dragon.read.component.biz.impl.bookmall.holder.video.VideoRedPacketHolder", false, classLoader) } catch (_: Exception) {}; if (rc != null) { hac(rc, "rp") { chain -> if (!gMasterOn || !gAdOn) chain.proceed() else { val r = chain.proceed(); try { val iv = chain.thisObject.javaClass.getField("itemView").get(chain.thisObject) as? View; iv?.visibility = View.GONE; iv?.layoutParams = ViewGroup.LayoutParams(0, 0) } catch (_: Exception) {}; r } }; LogUtil.info("  ✓ redPack") } } catch (e: Exception) { LogUtil.warn("redPack: $e") }
+        try { var rc: Class<*>? = null; try { rc = Class.forName("com.dragon.read.component.biz.impl.bookmall.holder.video.VideoRedPacketHolder", false, classLoader) } catch (_: Exception) {}; if (rc != null) { hac(rc, "rp") { chain -> if (!gMasterOn || !gFloatWidgetOn) chain.proceed() else { val r = chain.proceed(); try { val iv = chain.thisObject.javaClass.getField("itemView").get(chain.thisObject) as? View; iv?.visibility = View.GONE; iv?.layoutParams = ViewGroup.LayoutParams(0, 0) } catch (_: Exception) {}; r } }; LogUtil.info("  ✓ redPack") } } catch (e: Exception) { LogUtil.warn("redPack: $e") }
 
 
         try {
@@ -4708,27 +4742,27 @@ object Hooks {
         } catch (e: Exception) { LogUtil.warn("  ${gNames.oledBright} OLED 未找到: $e") }
 
         try { val c = Class.forName(gNames.pauseAdEntryClass, false, classLoader)
-            ham(c, gNames.pauseAdEntryMethod, "pauseAdEntry") { chain -> if (gMasterOn && gAdOn) null else chain.proceed() }
+            ham(c, gNames.pauseAdEntryMethod, "pauseAdEntry") { chain -> if (gMasterOn && gPauseAdOn) null else chain.proceed() }
             LogUtil.info("  ✓ 暂停广告入口 ${gNames.pauseAdEntryClass}.${gNames.pauseAdEntryMethod}")
         } catch (e: Exception) {
             LogUtil.warn("  暂停广告入口 ${gNames.pauseAdEntryClass}.${gNames.pauseAdEntryMethod} 未找到: $e")
         }
 
         try { val c = Class.forName("com.dragon.read.ad.onestop.seriespause.impl.SeriesPauseAdImpl", false, classLoader)
-            ham(c, "canShowPauseAd", "spCan") { chain -> if (gMasterOn && gAdOn) false else chain.proceed() }
-            ham(c, "enablePauseAd", "spEnable") { chain -> if (gMasterOn && gAdOn) false else chain.proceed() }
-            ham(c, "requestAd", "spReq") { chain -> if (gMasterOn && gAdOn) null else chain.proceed() }
-            ham(c, "onPauseAdShow", "spShow") { chain -> if (gMasterOn && gAdOn) null else chain.proceed() }
-            ham(c, "enableCoinBox", "spCoin") { chain -> if (gMasterOn && gAdOn) false else chain.proceed() }
+            ham(c, "canShowPauseAd", "spCan") { chain -> if (gMasterOn && gPauseAdOn) false else chain.proceed() }
+            ham(c, "enablePauseAd", "spEnable") { chain -> if (gMasterOn && gPauseAdOn) false else chain.proceed() }
+            ham(c, "requestAd", "spReq") { chain -> if (gMasterOn && gPauseAdOn) null else chain.proceed() }
+            ham(c, "onPauseAdShow", "spShow") { chain -> if (gMasterOn && gPauseAdOn) null else chain.proceed() }
+            ham(c, "enableCoinBox", "spCoin") { chain -> if (gMasterOn && gPauseAdOn) false else chain.proceed() }
             LogUtil.info("  ✓ SeriesPauseAdImpl 拦截") } catch (e: Exception) { LogUtil.warn("  SeriesPauseAdImpl 未找到: $e") }
 
         try { val c = Class.forName("com.dragon.read.pages.video.layers.advideoendlayer.AdVideoEndLayer", false, classLoader)
-            ham(c, "handleVideoEvent", "veAd") { chain -> if (gMasterOn && gAdOn) { try { val ev = chain.getArg(0); val m = ev?.javaClass?.getMethod("getType"); if (m != null && (m.invoke(ev) as? Int) == 102) return@ham false } catch (_: Exception) {} }; chain.proceed() }
-            ham(c, gNames.adVideoEndShowMethod, "veAdI") { chain -> if (gMasterOn && gAdOn) null else chain.proceed() }
+            ham(c, "handleVideoEvent", "veAd") { chain -> if (gMasterOn && gEndAdOn) { try { val ev = chain.getArg(0); val m = ev?.javaClass?.getMethod("getType"); if (m != null && (m.invoke(ev) as? Int) == 102) return@ham false } catch (_: Exception) {} }; chain.proceed() }
+            ham(c, gNames.adVideoEndShowMethod, "veAdI") { chain -> if (gMasterOn && gEndAdOn) null else chain.proceed() }
             LogUtil.info("  ✓ 片尾广告层") } catch (e: Exception) { LogUtil.warn("  AdVideoEndLayer 未找到: $e") }
 
         try { val c = Class.forName("com.dragon.read.pages.video.layers.adiconlayer.AdIconLayer", false, classLoader)
-            ham(c, "handleVideoEvent", "aiAd") { chain -> if (gMasterOn && gAdOn) false else chain.proceed() }
+            ham(c, "handleVideoEvent", "aiAd") { chain -> if (gMasterOn && gFeedAdOn) false else chain.proceed() }
             LogUtil.info("  ✓ 广告图标层") } catch (e: Exception) { LogUtil.warn("  AdIconLayer 未找到: $e") }
 
         try { val c = Class.forName("com.dragon.read.component.biz.impl.privilege.PrivilegeManager", false, classLoader)

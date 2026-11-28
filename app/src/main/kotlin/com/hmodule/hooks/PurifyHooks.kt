@@ -186,9 +186,37 @@ object PurifyHooks {
                         LogUtil.info("净化弹窗: ${rule.key} ${dialogText(snapshot)?.take(48)}")
                         snapshot.dismiss()
                     }
+                    if (isActive(PurifyTarget.PURIFY_SHARE_SHEET)) slimShareSheet(snapshot)
                 } catch (_: Throwable) {}
                 result
             })
+    }
+
+    /**
+     * 精简分享面板：只保留“复制链接”和“更多/系统分享”，隐藏第三方渠道。
+     * The share sheet is the Douyin share SDK panel; its rows carry the channel
+     * name as text. Keep the in-app copy link and the "more" entry, drop the rest.
+     */
+    private val shareKeepMarkers = listOf("复制链接", "更多", "系统分享", "更多分享")
+
+    private fun slimShareSheet(dialog: Dialog) {
+        val text = dialogText(dialog) ?: return
+        if (!text.contains("复制链接")) return
+        val root = dialog.window?.peekDecorView() ?: return
+        fun collectTexts(view: View?, out: MutableList<TextView>) {
+            if (view == null || out.size > 64) return
+            if (view is TextView && !view.text.isNullOrBlank()) out.add(view)
+            if (view is ViewGroup) for (i in 0 until view.childCount) collectTexts(view.getChildAt(i), out)
+        }
+        val tvs = mutableListOf<TextView>()
+        collectTexts(root, tvs)
+        for (tv in tvs) {
+            val label = tv.text.toString().trim()
+            if (label.isEmpty() || shareKeepMarkers.any { label.contains(it) }) continue
+            // Third-party channels are the labels we did not whitelist.
+            hideMineRow(tv)
+        }
+        LogUtil.incr("purifyShareSheetSlimmed")
     }
 
     private fun matchedRule(dialog: Dialog?): PurifyTarget? {
@@ -339,7 +367,17 @@ object PurifyHooks {
      * the page's own layout pass instead of a global timer: a hit is collapsed in
      * the same frame it is attached, so the row never flickers into view.
      */
-    private val mineEntryTexts = listOf("预约", "已预约", "游戏中心", "周末追剧社", "追剧社")
+    /**
+     * Text-driven purification targets: every entry is recognised by its label,
+     * because the mine/settings/share rows have no stable id. Matched rows are
+     * collapsed the moment their label is bound.
+     */
+    private val textPurifyRules: Map<PurifyTarget, List<String>> = mapOf(
+        PurifyTarget.PURIFY_MINE_ENTRIES to listOf("预约", "已预约", "游戏中心", "周末追剧社", "追剧社"),
+        PurifyTarget.PURIFY_SETTINGS_ENTRIES to listOf(
+            "广告偏好", "个性化广告", "个性化推荐", "兴趣标签", "第三方合作", "关于广告"),
+        PurifyTarget.PURIFY_UPDATE_ENTRY to listOf("检查更新", "检查新版本", "版本更新"),
+    )
 
     private fun hookMineEntries(m: XposedModule, cl: ClassLoader) {
         // TextView.setText is where the label becomes knowable. Hooking
@@ -349,23 +387,28 @@ object PurifyHooks {
         for ((i, method) in tvClass.declaredMethods.filter {
             it.name == "setText" && it.parameterCount == 1 && it.parameterTypes[0] == CharSequence::class.java
         }.withIndex()) {
-            m.hook(method).setId("purifyMineText_$i")
+            m.hook(method).setId("purifyText_$i")
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(Hooker { chain ->
                     val result = chain.proceed()
                     try {
                         val view = chain.thisObject as? View
-                        if (view is android.widget.TextView && isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) {
+                        if (view is android.widget.TextView) {
                             val text = view.text?.toString()?.trim().orEmpty()
-                            if (text.isNotEmpty() && mineEntryTexts.any { text == it || text.startsWith(it) }) {
-                                hideMineRow(view)
+                            if (text.isNotEmpty()) {
+                                for ((target, keywords) in textPurifyRules) {
+                                    if (isActive(target) && keywords.any { text == it || text.startsWith(it) }) {
+                                        hideMineRow(view)
+                                        break
+                                    }
+                                }
                             }
                         }
                     } catch (_: Throwable) {}
                     result
                 })
         }
-        LogUtil.info("  ✓ 我的页卡片净化（预约/游戏/周末追剧社）")
+        LogUtil.info("  ✓ 文本净化（我的页/设置项/更新入口）")
     }
 
     /**
