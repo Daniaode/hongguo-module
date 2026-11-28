@@ -164,3 +164,9 @@ contract_check.py adaptation/gp-oversea-7.4.3.32-h001.json -> CONTRACT OK
 
 建议下一轮：在一台 arm64 + LSPosed 设备上按
 `docs/verification-checklist.md` 逐项复测。
+
+## 6. 复核记录
+
+子代理回报后对本报告的修正过程（两个真实缺陷及其修复）见
+`docs/review-notes.md`。要点：判定标准已从 "broken=0" 升级为
+"静态索引 + 运行时反射 + 契约" 三道闸全绿。
