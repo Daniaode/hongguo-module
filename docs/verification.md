@@ -1,8 +1,8 @@
 # 验证报告：红果综合模块 v2.0.0
 
 结论：**在有 KVM 的真实 Android 11（API 30, x86_64 + arm64 转译）模拟器上，
-两份新适配档案的 146 个映射全部解析成功，0 失败。**
-静态校验（dex 索引）另计 113 项，同样 0 失败。
+两份新适配档案的 149 个映射全部解析成功，0 失败。** 三道闸全绿：
+静态索引、运行时反射、契约校验。
 
 ## 1. 验证手段与为什么这样验
 
@@ -12,6 +12,7 @@
 | 逻辑 | 29 个测试套件 / 190 项单测（JUnit + Robolectric） | 净化/权限/广告/画质/控件等纯策略正确 |
 | 档案结构 | `profile-verify.py` 对 362k/334k 类索引 | 每条映射在 dex 中存在且类型匹配 |
 | **档案运行时** | **设备内 `DexClassLoader` 加载宿主 base.apk + 反射解析** | **映射在真实 ART 上确实可解析（不只是文本匹配）** |
+| **契约** | `contract_check.py` 复现 `FeatureContracts.expected()` | **不会被 `resolve()` 的 `require()` 整组禁用** |
 | 资源 | 宿主自身 `Resources.getIdentifier` | 31 个控件 id 在宿主里真实存在 |
 
 ### 1.1 为什么不做“装模块跑红果”
@@ -40,6 +41,17 @@
 修复后两份档案均 0 失败 —— 说明**缺陷在验证工具，不在档案**，
 但如果没有这层验证就发布，会误判档案损坏。
 
+### 1.3 第二类缺陷：可解析 ≠ 可用
+
+运行时反射能证明“成员存在”，但不能证明“模块愿意用它”。
+`FeatureContracts.expected()` 里有一组 `require(...)`，映射为空时**整组 disable**，
+而反射验证对此完全无感。首版 GP 档案就是这样：74 项里 71 项可解析、
+0 失败，但 `playback` 会被运行时拒绝。
+
+因此补了第三道闸 `contract_check.py`，复现 `expected()` + `resolve()` 的全部约束
+（mappings 键集全等、delegate key 集全等、签名精确匹配、核心映射非空）。
+现在的判定标准是三道全绿，而不是“broken=0”。
+
 ## 2. 运行时结果（设备实测）
 
 设备：`Google sdk_gphone_x86_64`，Android 11（API 30），
@@ -65,7 +77,7 @@ profileId=CN-7.4.7.32 revision=1
 ===== com.phoenix.read.oversea.gp =====
 versionName=7.4.3.32
 profileId=GP-7.4.3.32 revision=1
-  [playback        ] UNVERIFIED  ok=6  bad=0
+  [playback        ] PASS        ok=9  bad=0
   [playback_layout ] PASS        ok=14 bad=0
   [controls        ] PASS        ok=16 bad=0
   [quality         ] PASS        ok=5  bad=0
@@ -76,10 +88,11 @@ profileId=GP-7.4.3.32 revision=1
   [ads             ] PASS        ok=2  bad=0
   [brightness      ] UNSUPPORTED ok=0  bad=0
   [membership      ] PASS        ok=4  bad=0
-  TOTAL ok=71 bad=0
+  TOTAL ok=74 bad=0
 ```
 
-截图：`out/probe3.png`（仅 CN）、`out/probe4.png`（CN + GP）。
+截图：`out/probe3.png`（仅 CN，修复前）、`out/probe4.png`（首版 GP，playback 不完整）、
+`out/probe5.png`（**最终**：CN 75/0、GP 74/0）。
 探针源码：`verify/probe/`，构建脚本：`verify/build-probe.sh`。
 
 ### 2.1 UNVERIFIED / UNSUPPORTED 的含义
@@ -89,10 +102,12 @@ profileId=GP-7.4.3.32 revision=1
 - `comments`（CN）：双击手势的 `rightViewAgency` 是短混淆名且候选不唯一，
   只启用了 `onDoubleTap` 的两个 handler（4 项已解析）。双击评论可用，
   但“右侧互动区识别”未启用。
-- `playback`（GP）：`shortStateMethod`/`shortControlsMethod` 等 7 个成员在
-  GP 7.4.3.32 中确定不存在（不在任何父类链上），已置空；
-  holder 的 mask/config/reset/landscape 四个关键成员（6 项）通过。
-  清屏播放可用，但“控件恢复”依赖的那条路径不完整。
+- `playback`（GP）：**已修复**。首版把 `shortControlsMethod`/`shortStateMethod`
+  置空，虽然 71 项都“可解析”，但 `FeatureContracts.expected("playback")` 有
+  `require(shortHolder/holderBaseS1/shortControlsMethod/shortMaskField 非空)`，
+  运行时会把整个 playback 组禁用 —— 也就是说清屏播放会静默失效。
+  重新按结构签名定位到 `x35.b0.V3(ZZ)V`（清屏）与 `x35.p0.v0(X;I)V`（状态）后
+  契约通过，GP 从 71/0 提升到 74/0。
 - `brightness`（两者）：OLED 防烧屏类在 7.4.x 完全消失，
   标记 UNSUPPORTED，开关自动隐藏。
 
@@ -101,17 +116,25 @@ profileId=GP-7.4.3.32 revision=1
 ```
 profile-verify.py --profile gp-7.4.7.32-h001.json --index CN74732=dex/cn-index.txt
   TOTAL ok=57 broken=0
-profile-verify.py --profile gp-7.4.3.32-h001.json --index GP74332=dex/gp-index.txt
-  TOTAL ok=56 broken=0
+profile-verify.py --profile gp-oversea-7.4.3.32-h001.json --index GP74332=dex/gp-index.txt
+  TOTAL ok=59 broken=0
+
+contract_check.py adaptation/gp-7.4.7.32-h001.json     -> CONTRACT OK
+contract_check.py adaptation/gp-oversea-7.4.3.32-h001.json -> CONTRACT OK
 ```
 
-与运行时数量的差异（57 vs 75 / 56 vs 71）来自：运行时探针额外校验了
-`resource/*` 映射（CN 19 个、GP 17 个），静态脚本按设计跳过资源。
+三组数字不同，各管一段：
+
+| 校验 | CN | GP | 覆盖 |
+|---|---|---|---|
+| 静态索引 | 57 | 59 | class/method/field 存在且类型匹配（不含资源） |
+| 运行时反射 | 75 | 74 | 同上 + 22/17 个 `resource/*` 用宿主 Resources 校验 |
+| 契约 | OK | OK | 键集/签名/核心映射非空，决定运行时是否整组禁用 |
 
 ## 4. 单元测试
 
 ```
-29 suites / 190 tests / failures=0 / errors=0 / skipped=0
+30 suites / 197 tests / failures=0 / errors=0 / skipped=0
 ```
 
 覆盖重点：
@@ -122,7 +145,8 @@ profile-verify.py --profile gp-7.4.3.32-h001.json --index GP74332=dex/gp-index.t
 | PermissionPolicyTest | 8 | 8 类敏感权限 ↔ Android 名、过滤、全拒 |
 | AdBlockHostsTest | 8 | 17 域名、大小写、后缀族、allowlist、URL 兜底 |
 | ShippedProfilesTest | 5 | 4 份档案可解析、文件名↔版本、PASS 必须有映射、manifest 摘要 |
-| FloatingNavigationTest 等 | 158 | 原有控件/频道/画质/抽屉/配置行为 |
+| ScreenFillPolicyTest | 7 | 画面铺满五档、OFF 是唯一 no-op、轴定向裁切 |
+| FloatingNavigationTest 等 | 165 | 原有控件/频道/画质/抽屉/配置行为 |
 
 ## 5. 未验证项（明确声明）
 

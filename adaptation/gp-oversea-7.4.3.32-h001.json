@@ -13,16 +13,16 @@
       "id": "playback",
       "title": "播放与暂停状态",
       "contract": "playback-v1",
-      "outcome": "UNVERIFIED",
+      "outcome": "PASS",
       "mappings": {
         "shortHolder": "x35.b0",
         "holderBaseS1": "x35.p0",
-        "shortStateMethod": "",
+        "shortStateMethod": "v0",
         "shortMaskMethod": "R3",
-        "shortControlsMethod": "",
+        "shortControlsMethod": "V3",
         "shortConfigMethod": "F4",
         "shortLayoutResetMethod": "I4",
-        "shortLandscapeMethod": "",
+        "shortLandscapeMethod": "K4",
         "shortMaskField": "v3",
         "shortNativeClearField": "",
         "shortCleanManagerField": "",
@@ -43,6 +43,18 @@
           "status": "SUCCESS"
         },
         {
+          "key": "shortStateMethod",
+          "kind": "method",
+          "descriptor": "Lx35/p0;->v0(Li35/f;I)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "shortControlsMethod",
+          "kind": "method",
+          "descriptor": "Lx35/b0;->V3(ZZ)V",
+          "status": "SUCCESS"
+        },
+        {
           "key": "shortMaskMethod",
           "kind": "method",
           "descriptor": "Lx35/b0;->R3(Z)V",
@@ -58,6 +70,12 @@
           "key": "shortLayoutResetMethod",
           "kind": "method",
           "descriptor": "Lx35/b0;->I4()V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "shortLandscapeMethod",
+          "kind": "method",
+          "descriptor": "Lx35/b0;->K4(Z)V",
           "status": "SUCCESS"
         },
         {
@@ -207,7 +225,7 @@
           "fullscreen_seek_bar": "progress",
           "series_info_panel_container": "series_info",
           "base_info_container": "series_info",
-          "danmaku_switch_button": "danmaku_entry",
+          "publish_danmaku_view": "danmaku_entry",
           "speed_tv": "playback_speed",
           "more_btn": "player_more",
           "enter_episode_and_full_screen_container": "episode_selector",
@@ -281,9 +299,9 @@
           "status": "SUCCESS"
         },
         {
-          "key": "resource.danmaku_switch_button",
+          "key": "resource.publish_danmaku_view",
           "kind": "resource",
-          "descriptor": "id/danmaku_switch_button",
+          "descriptor": "id/publish_danmaku_view",
           "status": "SUCCESS"
         },
         {

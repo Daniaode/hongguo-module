@@ -93,7 +93,7 @@
 | 7.3.2.32 | 国内 | 完整 |
 | 7.3.9.32 | 国内 | 完整 |
 | **7.4.7.32** | 国内 | **新增**，75 项映射运行时全部解析通过 |
-| **7.4.3.32** | 海外 GP | **新增**，71 项映射运行时全部解析通过 |
+| **7.4.3.32** | 海外 GP | **新增**，74 项映射运行时全部解析通过 |
 
 适配档案放在 `adaptation/`，`manifest.json` 带 sha256，支持在线更新。
 
@@ -133,14 +133,21 @@ cp keystore.properties.example keystore.properties   # 填自己的签名
 ./gradlew testReleaseUnitTest    # 29 suites / 190 tests
 ```
 
-`tools/` 下另有适配档案的生成与校验脚本。
+`tools/` 下另有适配档案的生成与校验脚本。三道闸都要过，缺一不可：
+
+```bash
+python tools/update_adaptation_manifest.py --check   # manifest 与文件一致
+./gradlew testReleaseUnitTest                        # 含 ShippedProfilesTest
+# 静态：class/method/field 是否存在且类型匹配
+# 契约：FeatureContracts.expected() 的键集与签名，决定运行时是否整组禁用
+```
 
 ---
 
 ## 已知限制
 
 - **7.4.x 的部分能力有边界**：OLED 防烧屏（`brightness`）在 7.4.x 已无对应类，
-  标记为 UNSUPPORTED 并隐藏开关；海外版的“控件恢复”路径不完整，
+  标记为 UNSUPPORTED 并隐藏开关；国内版的双击评论“右侧互动区识别”候选不唯一，
   标记 UNVERIFIED。这些在界面上会显示“部分适配”，不是崩溃。
 - **真机行为未验证**：本次只验证到“映射在真实 ART 上可解析 + 模块 UI 可运行”。
   实际 hook 装上后的显示效果需要一台带 LSPosed 的 arm64 设备复测。
