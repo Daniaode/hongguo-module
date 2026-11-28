@@ -24,9 +24,7 @@ import android.widget.TextView
 
 class ControlSettings(private val preferences: SharedPreferences) {
     init {
-        val quality = preferences.getString(DefaultQuality.VALUE_KEY, null)
-        if (quality in setOf("2160", "1440", "1080plus"))
-            preferences.edit().putString(DefaultQuality.VALUE_KEY, DefaultQuality.FHD.key).apply()
+        // 2160/1440/1080plus are real tiers now; no longer rewritten down to 1080.
         // Consolidate the old independent progress toggle into the selective policy.
         if (preferences.contains("progress_off")) {
             val editor = preferences.edit().remove("progress_off")

@@ -3482,22 +3482,22 @@ object Hooks {
                             val event = chain.getArg(0) as? android.view.MotionEvent
                             val now = android.os.SystemClock.uptimeMillis()
 
-                            gSuppressDoubleTapLikeUntil = maxOf(gSuppressDoubleTapLikeUntil, now + 1500L)
+                            // Left half toggles clean-screen; the right half keeps the
+                            // host's native double-tap-to-like. Suppressing the like used
+                            // to make every double tap feel dead, and a left-half tap
+                            // also triggered a clean-screen toggle the user did not want.
+                            val action = event?.let { doubleTapAction(it) }
+                            if (action != DoubleTapAction.CLEAN_SCREEN) return@Hooker chain.proceed()
 
-                            if (now - gLastDoubleTapCommentAt > 350L) {
-                                gLastDoubleTapCommentAt = now
-                                if (event != null && doubleTapAction(event) == DoubleTapAction.CLEAN_SCREEN) {
-                                    toggleCleanScreen()
-                                    LogUtil.incr("doubleTapToggleCleanScreen")
-                                } else {
-                                    val opened = openCurrentCommentFromDoubleTap()
-                                    LogUtil.incr(if (opened) "doubleTapOpenCommentOK" else "doubleTapOpenCommentNoAgency")
-                                }
-                            } else {
+                            if (now - gLastDoubleTapCommentAt <= 350L) {
                                 LogUtil.incr("doubleTapDuplicateConsumed")
+                                return@Hooker true
                             }
-
-                            LogUtil.incr("doubleTapLikeBlocked")
+                            gLastDoubleTapCommentAt = now
+                            // Only block the like that this same gesture would fire.
+                            gSuppressDoubleTapLikeUntil = maxOf(gSuppressDoubleTapLikeUntil, now + 1500L)
+                            toggleCleanScreen()
+                            LogUtil.incr("doubleTapToggleCleanScreen")
                             true
                         })
                     doubleTapHookCount++
@@ -3561,7 +3561,10 @@ object Hooks {
             val callback = holder.declaredMethods.single {
                 it.returnType == Void.TYPE && it.parameterTypes.contentEquals(arrayOf(resolution, resolution))
             }
-            val toast = Class.forName("qv4.r\$a", false, classLoader).getDeclaredMethod(
+            // The toast helper is renamed per build (CN qv4.r$a, GP xr4.r$a), so the
+            // profile carries it; the CN name stays as a last-resort fallback.
+            val toastClass = gNames.qualityToastClass.ifBlank { "qv4.r\$a" }
+            val toast = Class.forName(toastClass, false, classLoader).getDeclaredMethod(
                 "b", String::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             check(toast.returnType == Void.TYPE && java.lang.reflect.Modifier.isStatic(toast.modifiers))
             module.hook(callback).setId("qualityToastScope")

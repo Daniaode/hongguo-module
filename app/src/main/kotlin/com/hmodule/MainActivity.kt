@@ -288,14 +288,21 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.VERTICAL
                     minimumHeight = dp(76)
                     setPadding(dp(20), dp(14), dp(20), dp(14))
+                    // Read the shipped profiles instead of hardcoding a list: a static
+                    // string drifts from reality the moment a new version is adapted.
+                    fun supported(pkg: String): String {
+                        val versions = com.hmodule.adaptation.AdaptationStore
+                            .versions(pkg, emptyList()).joinToString("、")
+                        return if (versions.isBlank()) "暂无适配档案" else "已适配：$versions"
+                    }
                     addView(MiuixUi.text(this@MainActivity, "国内版", 16f, p.text))
-                    addView(MiuixUi.text(this@MainActivity, "已适配：7.3.2.32、7.3.9.32，其他版本请自测", 13f, p.secondary).apply {
+                    addView(MiuixUi.text(this@MainActivity, supported(TargetNames.CN_PACKAGE), 13f, p.secondary).apply {
                         setPadding(0, dp(6), 0, 0)
                     })
-                    addView(MiuixUi.text(this@MainActivity, "海外版", 16f, p.text).apply {
+                    addView(MiuixUi.text(this@MainActivity, "海外版（Google Play）", 16f, p.text).apply {
                         setPadding(0, dp(18), 0, 0)
                     })
-                    addView(MiuixUi.text(this@MainActivity, "未专项适配，自测", 13f, p.secondary).apply {
+                    addView(MiuixUi.text(this@MainActivity, supported(TargetNames.OVERSEA_PACKAGE), 13f, p.secondary).apply {
                         setPadding(0, dp(6), 0, 0)
                     })
                 })
@@ -313,7 +320,6 @@ class MainActivity : Activity() {
                 }
                 action("检查更新", ::manualCheck)
                 action("GitHub 仓库") { UpdateChecker.openUrl(this, UpdateChecker.REPO_URL) }
-                action("打赏") { com.hmodule.ui.DonationPage.show(this) }
                 content.addView(actions)
                 updateStatus = MiuixUi.text(this, "", 13f, p.secondary).apply {
                     visibility = View.GONE

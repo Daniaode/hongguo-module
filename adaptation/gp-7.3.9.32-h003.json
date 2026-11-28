@@ -504,7 +504,8 @@
           "i"
         ],
         "resolutionEngineField": "h",
-        "resolutionApplyMethod": "r"
+        "resolutionApplyMethod": "r",
+        "qualityToastClass": "qv4.r$a"
       },
       "delegates": [
         {
@@ -535,6 +536,12 @@
           "key": "resolutionModel.i",
           "kind": "method",
           "descriptor": "Le65/w;->i(Lcom/ss/ttvideoengine/model/VideoModel;JLjava/lang/String;Lcom/dragon/read/component/shortvideo/data/saas/video/SaasVideoData;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "qualityToastClass",
+          "kind": "class",
+          "descriptor": "Lqv4/r$a;",
           "status": "SUCCESS"
         }
       ]

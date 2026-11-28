@@ -82,6 +82,7 @@ object PurifyHooks {
         attempt("notification") { hookNotificationPost(classLoader) }
         attempt("dns") { hookDns(classLoader) }
         attempt("splash") { hookSplashSkip(classLoader) }
+        attempt("mine-entries") { hookMineEntries(m, classLoader) }
 
         LogUtil.info("净化层就绪: ${ok.joinToString("/")} | 默认开启=${PurifyTarget.defaults.size}")
     }
@@ -328,5 +329,64 @@ object PurifyHooks {
         }
         walk(root, 0)
         return markers > 0
+    }
+
+    // ------------------------------------------------------- "我的"页卡片
+
+    /**
+     * The mine page renders 预约 / 游戏中心 / 周末追剧社 as ordinary list rows with
+     * no stable id, so they can only be recognised by their text. Hiding runs on
+     * the page's own layout pass instead of a global timer: a hit is collapsed in
+     * the same frame it is attached, so the row never flickers into view.
+     */
+    private val mineEntryTexts = listOf("预约", "已预约", "游戏中心", "周末追剧社", "追剧社")
+
+    private fun hookMineEntries(m: XposedModule, cl: ClassLoader) {
+        val viewClass = Class.forName("android.view.View", false, cl)
+        val onAttached = viewClass.getDeclaredMethod("onAttachedToWindow")
+        m.hook(onAttached).setId("purifyMineAttach")
+            .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+            .intercept(Hooker { chain ->
+                val result = chain.proceed()
+                try {
+                    val view = chain.thisObject as? View
+                    if (view is android.widget.TextView && isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) {
+                        val text = view.text?.toString()?.trim().orEmpty()
+                        if (text.isNotEmpty() && mineEntryTexts.any { text == it || text.startsWith(it) }) {
+                            hideMineRow(view)
+                        }
+                    }
+                } catch (_: Throwable) {}
+                result
+            })
+        LogUtil.info("  ✓ 我的页卡片净化（预约/游戏/周末追剧社）")
+    }
+
+    /**
+     * Collapse the whole row, not just the label: walk up a few levels to the
+     * container that also holds the icon and the arrow, then drop it from layout.
+     */
+    private fun hideMineRow(label: View) {
+        var node: View? = label
+        var best: View = label
+        var depth = 0
+        while (node != null && depth < 4) {
+            val parent = node.parent as? View ?: break
+            // A row is wide; stop as soon as the container spans the page.
+            if (parent.width > 0 && parent.width >= label.rootView.width * 8 / 10) { best = parent; break }
+            best = parent
+            node = parent
+            depth++
+        }
+        try {
+            if (best.visibility != View.GONE) {
+                best.visibility = View.GONE
+                (best.layoutParams as? android.view.ViewGroup.LayoutParams)?.let {
+                    it.height = 0
+                    best.layoutParams = it
+                }
+                LogUtil.incr("purifyMineRowHidden")
+            }
+        } catch (_: Throwable) {}
     }
 }

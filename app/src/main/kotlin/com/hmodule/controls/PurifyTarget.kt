@@ -48,6 +48,8 @@ enum class PurifyTarget(val key: String, val title: String, val description: Str
         "隐藏福利、游戏中心、商城、赚钱等非观看入口", "入口"),
     PURIFY_BOTTOM_TABS("purify_bottom_tabs", "净化底栏",
         "只保留首页与我的，隐藏其余标签", "入口"),
+    PURIFY_MINE_ENTRIES("purify_mine_entries", "净化“我的”页",
+        "隐藏预约、游戏中心、周末追剧社等非观看卡片（按文本匹配）", "入口"),
     PURIFY_SETTINGS_ENTRIES("purify_settings_entries", "净化设置项",
         "隐藏广告偏好、个性化推荐、第三方合作入口", "入口"),
     PURIFY_SHARE_SHEET("purify_share_sheet", "精简分享面板",

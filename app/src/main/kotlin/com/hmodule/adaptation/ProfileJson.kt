@@ -111,6 +111,7 @@ object ProfileJson {
             resolutionModelMethods = strings(json, "resolutionModelMethods"),
             resolutionEngineField = json.getString("resolutionEngineField"),
             resolutionApplyMethod = json.optString("resolutionApplyMethod", ""),
+            qualityToastClass = json.optString("qualityToastClass", ""),
             doubleTapHandlers = strings(json, "doubleTapHandlers"),
             rightViewAgency = json.getString("rightViewAgency"),
             rightViewAgencyEventMethod = json.getString("rightViewAgencyEventMethod"),

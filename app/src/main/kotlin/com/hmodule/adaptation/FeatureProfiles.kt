@@ -17,7 +17,7 @@ object FeatureProfiles {
         "playback" to "shortHolder holderBaseS1 shortStateMethod shortMaskMethod shortControlsMethod shortConfigMethod shortLayoutResetMethod shortLandscapeMethod shortMaskField shortNativeClearField shortCleanManagerField playbackState delayedPauseRestore",
         "playback_layout" to "homeFragmentMaskMethod homeFragmentMaskField seriesFragmentRefreshMethod seriesPagerGetter seriesHolderGetter seriesLayoutFields fixedToolbarShowMethod customizeToolbarShowMethod customizeToolbarApplyMethod toolbarBase",
         "controls" to "useLegacySeedIds structuralFullscreenWatch progressBar hideView1 hideView2 hideIdNames progressIdNames staticHideIds staticProgressIds pauseRestoreIds controlTargets clearHostNames bottomBackdropName mainNavNames fullSeriesNames pauseRestoreNames",
-        "quality" to "resolutionController resolutionModelMethods resolutionEngineField resolutionApplyMethod",
+        "quality" to "resolutionController resolutionModelMethods resolutionEngineField resolutionApplyMethod qualityToastClass",
         "speed" to "speedPlayerClass speedControllerClass speedSetMethod speedCacheMethod",
         "comments" to "doubleTapHandlers rightViewAgency rightViewAgencyEventMethod rightViewAgencyField doubleTapLikeView doubleTapLikeMethod doubleTapHolderLikeMethod",
         "settings" to "settingsListMethods settingsItemClass settingsClickClass settingsStyle",

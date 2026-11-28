@@ -67,6 +67,9 @@ object TargetNames {
         /** Field on the agency that holds the right-view root; re-obfuscated per version. */
         val rightViewAgencyField: String = "p",
 
+        /** Class exposing the resolution-change toast; CN qv4.r$a vs GP xr4.r$a. */
+        val qualityToastClass: String = "",
+
         val kmpAcctService: List<String>,
         val kmpVipModel: String,
 

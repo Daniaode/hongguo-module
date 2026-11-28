@@ -65,6 +65,8 @@ object FeatureContracts {
                 field("resolutionEngineField", n.resolutionController, n.resolutionEngineField, "Lcom/ss/ttvideoengine/TTVideoEngine;")
                 method("resolutionApplyMethod", n.resolutionController, n.resolutionApplyMethod, listOf("Lcom/ss/ttvideoengine/Resolution;"))
                 n.resolutionModelMethods.forEach { method("resolutionModel.$it", n.resolutionController, it, null) }
+                // The toast helper is renamed per build and must be bound, not guessed.
+                cls("qualityToastClass", n.qualityToastClass)
             }
             "speed" -> {
                 require(n.speedPlayerClass.isNotBlank() && n.speedControllerClass.isNotBlank()) { "倍速映射为空" }

@@ -231,9 +231,16 @@
           "enter_episode_and_full_screen_container": "episode_selector",
           "fullscreen_iv": "fullscreen_switch"
         },
-        "clearHostNames": [],
+        "clearHostNames": [
+          "bottom_tab_mask",
+          "bottom_tab"
+        ],
         "bottomBackdropName": "bottom_tab_mask",
-        "mainNavNames": [],
+        "mainNavNames": [
+          "bottom_tab",
+          "bottom_tab_mask",
+          "tab_layout"
+        ],
         "fullSeriesNames": [],
         "pauseRestoreNames": []
       },
@@ -333,6 +340,18 @@
           "kind": "resource",
           "descriptor": "id/bottom_tab_mask",
           "status": "SUCCESS"
+        },
+        {
+          "key": "resource.bottom_tab",
+          "kind": "resource",
+          "descriptor": "id/bottom_tab",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "resource.tab_layout",
+          "kind": "resource",
+          "descriptor": "id/tab_layout",
+          "status": "SUCCESS"
         }
       ]
     },
@@ -348,7 +367,8 @@
           "R"
         ],
         "resolutionEngineField": "h",
-        "resolutionApplyMethod": "S"
+        "resolutionApplyMethod": "S",
+        "qualityToastClass": "xr4.r$a"
       },
       "delegates": [
         {
@@ -379,6 +399,12 @@
           "key": "resolutionModel.R",
           "kind": "method",
           "descriptor": "Li35/x;->R(Lcom/ss/ttvideoengine/model/VideoModel;JLjava/lang/String;Lcom/dragon/read/component/shortvideo/data/saas/video/SaasVideoData;)V",
+          "status": "SUCCESS"
+        },
+        {
+          "key": "qualityToastClass",
+          "kind": "class",
+          "descriptor": "Lxr4/r$a;",
           "status": "SUCCESS"
         }
       ]

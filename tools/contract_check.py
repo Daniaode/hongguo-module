@@ -40,7 +40,7 @@ KEYS = {
     "playback": "shortHolder holderBaseS1 shortStateMethod shortMaskMethod shortControlsMethod shortConfigMethod shortLayoutResetMethod shortLandscapeMethod shortMaskField shortNativeClearField shortCleanManagerField playbackState delayedPauseRestore",
     "playback_layout": "homeFragmentMaskMethod homeFragmentMaskField seriesFragmentRefreshMethod seriesPagerGetter seriesHolderGetter seriesLayoutFields fixedToolbarShowMethod customizeToolbarShowMethod customizeToolbarApplyMethod toolbarBase",
     "controls": "useLegacySeedIds structuralFullscreenWatch progressBar hideView1 hideView2 hideIdNames progressIdNames staticHideIds staticProgressIds pauseRestoreIds controlTargets clearHostNames bottomBackdropName mainNavNames fullSeriesNames pauseRestoreNames",
-    "quality": "resolutionController resolutionModelMethods resolutionEngineField resolutionApplyMethod",
+    "quality": "resolutionController resolutionModelMethods resolutionEngineField resolutionApplyMethod qualityToastClass",
     "speed": "speedPlayerClass speedControllerClass speedSetMethod speedCacheMethod",
     "comments": "doubleTapHandlers rightViewAgency rightViewAgencyEventMethod rightViewAgencyField doubleTapLikeView doubleTapLikeMethod doubleTapHolderLikeMethod",
     "settings": "settingsListMethods settingsItemClass settingsClickClass settingsStyle",
@@ -185,6 +185,9 @@ for feat in prof["features"]:
             exp.add("resolutionModel." + m)
             ok = any(m2.startswith(m + "(Lcom/ss/ttvideoengine/model/VideoModel;") for m2 in classes[n["resolutionController"]]["methods"])
             need(ok, "quality/resolutionModel.%s: missing VideoModel overload" % m)
+        if n.get("qualityToastClass"):
+            exp.add("qualityToastClass")
+            need(n["qualityToastClass"] in classes, "quality/qualityToastClass: class missing " + n["qualityToastClass"])
     elif fid == "speed":
         need(n["speedPlayerClass"] and n["speedControllerClass"], "speed: empty core mapping")
         meth("setPlaySpeed", n["speedPlayerClass"], "setPlaySpeed", ["I"])
