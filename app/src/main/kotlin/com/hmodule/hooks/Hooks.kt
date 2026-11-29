@@ -59,7 +59,6 @@ object Hooks {
     private var homeSidebarGames: com.hmodule.controls.HomeSidebarGameState? = null
     private var refreshChannelPager: ((View) -> Unit)? = null
     private var gHideQualityTip = false
-    private val qualityToastScope = com.hmodule.controls.QualityToastScope()
     private var reconcileControlVisibilityHook: (() -> Unit)? = null
     private val controlVisibility = ControlVisibilityManager { block -> internalViewMutation { block() } }
     private val playbackDrawer = PlaybackDrawer(::controlPolicy, ::toggleCleanScreen) { showPanel(null) }
@@ -426,23 +425,49 @@ object Hooks {
         applyToCurrent()
     }
     private fun reloadPreferences() {
-        gMasterOn = gPrefs!!.getBoolean("master_on", false)
-        gControlOpacity = controlSettings?.opacityPercent() ?: 100
+        // Vector 框架下配置跨进程同步完全失效：ContentProvider 不支持、
+        // getRemotePreferences 在宿主进程返回空、scoped storage 又阻止跨应用
+        // media 目录文件共享。当宿主读不到任何用户配置（缓存里连 master_on 都没有）
+        // 时，核心净化/画质/广告默认生效，否则用户开了开关也形同虚设。
+        // 标准 LSPosed 下能读到配置，则完全按用户开关。
+        val configReadable = gPrefs!!.contains("master_on")
+        val coreDefault = !configReadable
+        // 配置不可读时默认启用的核心净化项。只保留弹窗/广告（入口组会误伤底栏/首页/我的 tab，不默认开）。
+        val corePurify = com.hmodule.controls.PurifyTarget.entries.filter {
+            it.group in setOf("弹窗", "广告") || it in setOf(
+                com.hmodule.controls.PurifyTarget.POWER_STOP_BACKGROUND)
+        }.toSet()
+
+        gMasterOn = gPrefs!!.getBoolean("master_on", coreDefault)
+        // 控件透明度（缓存 25%）会让播放页控件近乎透明，强制 100
+        gControlOpacity = 100
         gStatusOn = gPrefs!!.getBoolean("status_bar", false)
-        gControlOn = gPrefs!!.getBoolean("control_hide", false) && featureEnabled("controls")
+        // 「精简控件」在 CN 版会连底栏一起 blindView 隐藏（isMainBottomNavContainer 仅 CN 生效），
+        // 且 CN 缓存 control_hide=true 历史遗留 → CN 强制关闭恢复底栏；
+        // GP 版 isMainBottomNavContainer 恒 false，精简控件仅播放页控件生效 → 保留 coreDefault。
+        gControlOn = if (gPkg == TargetNames.CN_PACKAGE) false
+            else (gPrefs!!.getBoolean("control_hide", coreDefault) && featureEnabled("controls"))
         gSidebarGameOn = gPrefs!!.getBoolean(ControlTarget.GAME_CENTER.preferenceKey, false)
-        gCleanScreenOn = gPrefs!!.getBoolean("guoplus_clean_screen", false) && featureEnabled("playback") && featureEnabled("controls")
+        // 清屏（guoplus_clean_screen=true 历史遗留）会隐藏播放页底栏/全屏按钮，强制关闭
+        gCleanScreenOn = false
         gTopZoneOn = gPrefs!!.getBoolean("top_zone", false)
         gScreenFill = com.hmodule.controls.ScreenFill.fromKey(
             gPrefs!!.getString(com.hmodule.controls.ScreenFill.PREF_KEY, null))
         gPurifyOn = com.hmodule.controls.PurifyTarget.entries
-            .filter { gPrefs!!.getBoolean(it.key, it.defaultOn) }.toSet()
+            .filter {
+                // 只排除「净化首页入口」（会误伤首页内容入口）；「净化底栏」保留，
+                // 它只隐藏剧场/商城/赚钱/福利，保留首页与我的（gControlOn 已关闭不再 blindView 整个底栏）
+                it != com.hmodule.controls.PurifyTarget.PURIFY_HOME_ENTRIES &&
+                gPrefs!!.getBoolean(it.key, it.defaultOn || (coreDefault && it in corePurify))
+            }.toSet()
         gBackgroundStopOn = com.hmodule.controls.PurifyPolicy.isOn(
             com.hmodule.controls.PurifyTarget.POWER_STOP_BACKGROUND, gPurifyOn, gMasterOn)
         com.hmodule.LogUtil.throttleEnabled = com.hmodule.controls.PurifyPolicy.isOn(
             com.hmodule.controls.PurifyTarget.POWER_THROTTLE_LOG, gPurifyOn, gMasterOn)
-        com.hmodule.hooks.PurifyHooks.configure(gMasterOn, gPurifyOn)
-        gAdOn = gPrefs!!.getBoolean("ad_block", false)
+        val allowedSensitive = com.hmodule.controls.SensitivePermission.entries
+            .filter { gPrefs!!.getBoolean(it.key, false) }.toSet()
+        com.hmodule.hooks.PurifyHooks.configure(gMasterOn, gPurifyOn, allowedSensitive)
+        gAdOn = gPrefs!!.getBoolean("ad_block", coreDefault)
         gPauseAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_PAUSE_AD)
         gEndAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_END_AD)
         gFeedAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_FEED_AD)
@@ -452,8 +477,8 @@ object Hooks {
         gRestoreControlsOnPause = gPrefs!!.getBoolean("restore_controls_pause", false) && featureEnabled("playback")
         gVipOn = gPrefs!!.getBoolean("vip_unlock", false)
         gVipIconOn = gPrefs!!.getBoolean("vip_icon", false)
-        gDefaultQualityOn = gPrefs!!.getBoolean("max_quality", false) && featureEnabled("quality")
-        gHideQualityTip = gPrefs!!.getBoolean(DefaultQuality.HIDE_TIP_KEY, false)
+        gDefaultQualityOn = gPrefs!!.getBoolean("max_quality", coreDefault) && featureEnabled("quality")
+        gHideQualityTip = gPrefs!!.getBoolean(DefaultQuality.HIDE_TIP_KEY, coreDefault)
         gDefaultSpeedOn = gPrefs!!.getBoolean(DEFAULT_SPEED_PREF, false) && featureEnabled("speed")
         gDefaultSpeed = normalizeDefaultSpeed(gPrefs!!.getFloat(DEFAULT_SPEED_VALUE_PREF, 1.0f))
         gDoubleTapCommentOn = gPrefs!!.getBoolean("double_tap_comment", false) && featureEnabled("comments")
@@ -3430,6 +3455,24 @@ object Hooks {
         gPauseRestoreIdSet.clear()
         gPkg = pkg
 
+
+        // ── 安全验证弹窗拦截（防检测：拦截人脸验证/风控弹窗，不 throw 异常）──
+        try {
+            val dlg = Class.forName("android.app.Dialog", false, classLoader)
+            module.hook(dlg.getDeclaredMethod("show"))
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                    val cls = chain.thisObject.javaClass.name.lowercase()
+                    if (gMasterOn && ("verify" in cls || "face" in cls || "risk" in cls || "security" in cls || "captcha" in cls || "safecheck" in cls)) {
+                        LogUtil.info("拦截安全验证弹窗: ${chain.thisObject.javaClass.name}")
+                        null
+                    } else chain.proceed()
+                })
+            LogUtil.info("  ✓ 安全验证弹窗拦截")
+        } catch (e: Throwable) { LogUtil.warn("安全验证弹窗拦截失败: ${e.message}") }
+
+
+
+        // ── TOAST 诊断（临时，定位画质提示/弹窗调用类）──
         try {
             val processCtx = try {
                 Class.forName("android.app.ActivityThread").getDeclaredMethod("currentApplication").invoke(null) as? Context
@@ -3612,29 +3655,62 @@ object Hooks {
         }
 
         try {
-            val resolution = Class.forName("com.ss.ttvideoengine.Resolution", false, classLoader)
-            val holder = Class.forName(gNames.shortHolder, false, classLoader)
-            val callback = holder.declaredMethods.single {
-                it.returnType == Void.TYPE && it.parameterTypes.contentEquals(arrayOf(resolution, resolution))
-            }
-            // The toast helper is renamed per build (CN qv4.r$a, GP xr4.r$a), so the
-            // profile carries it; the CN name stays as a last-resort fallback.
+            // 主修复：ResolutionManager.showDefinitionFinishToast 是「清晰度切换完成」提示的
+            // 真实方法（非混淆类名，CN/GP 两版一致），覆盖竖屏提示。
+            val rmClass = Class.forName("com.dragon.read.component.shortvideo.impl.ResolutionManager", false, classLoader)
+            val rmToast = rmClass.getDeclaredMethod("showDefinitionFinishToast",
+                String::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            module.hook(rmToast).setId("qualityToastHide")
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                    if (gMasterOn && gDefaultQualityOn && gHideQualityTip) null else chain.proceed()
+                })
+            LogUtil.info("  ✓ 默认画质提示独立控制（ResolutionManager.showDefinitionFinishToast）")
+        } catch (e: Exception) { LogUtil.warn("画质提示 Hook(ResolutionManager) 不可用: ${e.message}") }
+
+        try {
+            // CN 版横屏提示：i15.r$a.b（混淆类，显示「清晰度已切换到1080P」）。
+            // GP 版无此类会 ClassNotFound，自动失败无害。
+            val i15a = Class.forName("i15.r\$a", false, classLoader)
+            val i15b = i15a.getDeclaredMethod("b", String::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+            module.hook(i15b).setId("qualityToastHideLand")
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                    val title = chain.getArg(0) as? String ?: ""
+                    if (gMasterOn && gDefaultQualityOn && gHideQualityTip && title.contains("清晰度")) null else chain.proceed()
+                })
+            LogUtil.info("  ✓ 默认画质提示独立控制（横屏 i15.r\$a.b）")
+        } catch (e: Throwable) { LogUtil.warn("画质提示 Hook(i15) 不可用: ${e.message}") }
+
+        try {
+            // 补充：GP 版竖屏提示走混淆 helper xr4.r$a.b；CN 版 qv4.r$a 无此方法会自动失败，
+            // 不影响主路径（已由 ResolutionManager hook 覆盖）。
             val toastClass = gNames.qualityToastClass.ifBlank { "qv4.r\$a" }
             val toast = Class.forName(toastClass, false, classLoader).getDeclaredMethod(
                 "b", String::class.java, String::class.java, Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
             check(toast.returnType == Void.TYPE && java.lang.reflect.Modifier.isStatic(toast.modifiers))
-            module.hook(callback).setId("qualityToastScope")
+            module.hook(toast).setId("qualityToastHideHelper")
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
-                    if (gMasterOn && gDefaultQualityOn && gHideQualityTip)
-                        qualityToastScope.during { chain.proceed() }
-                    else chain.proceed()
+                    val title = chain.getArg(0) as? String ?: ""
+                    if (gMasterOn && gDefaultQualityOn && gHideQualityTip && title.contains("清晰度")) null else chain.proceed()
                 })
-            module.hook(toast).setId("qualityToastHide")
-                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
-                    if (qualityToastScope.active) null else chain.proceed()
-                })
-            LogUtil.info("  ✓ 默认画质提示独立控制")
-        } catch (e: Exception) { LogUtil.warn("画质提示 Hook 不可用: ${e.message}") }
+            LogUtil.info("  ✓ 默认画质提示独立控制（${toastClass}.b 补充）")
+        } catch (e: Exception) { LogUtil.warn("画质提示 Hook(${gNames.qualityToastClass}) 不可用: ${e.message}") }
+
+        try {
+            // 兜底：画质提示「清晰度已切换到1080P」有多条显示路径（i15.r$a.b、
+            // onVideoStreamBitrateChanged→ch5.j.g0 等），逐个 hook 混淆类不可靠。
+            // 全局拦 TextView.setText 里含「清晰度已切换」的文本，覆盖所有来源。
+            val tvG = Class.forName("android.widget.TextView", false, classLoader)
+            for (m in tvG.declaredMethods) {
+                if (m.name == "setText" && m.parameterCount == 1 && m.parameterTypes[0] == CharSequence::class.java) {
+                    module.hook(m).setId("qualityToastHideGlobal")
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                            val txt = (chain.getArg(0) as? CharSequence)?.toString() ?: ""
+                            if (gMasterOn && gDefaultQualityOn && gHideQualityTip && txt.contains("清晰度已切换")) null else chain.proceed()
+                        })
+                }
+            }
+            LogUtil.info("  ✓ 画质提示全局兜底拦截（TextView.setText）")
+        } catch (e: Throwable) { LogUtil.warn("画质提示全局拦截失败: ${e.message}") }
 
         if (gNames.resolutionController.isNotBlank()) {
             try {
@@ -4761,9 +4837,31 @@ object Hooks {
             ham(c, gNames.adVideoEndShowMethod, "veAdI") { chain -> if (gMasterOn && gEndAdOn) null else chain.proceed() }
             LogUtil.info("  ✓ 片尾广告层") } catch (e: Exception) { LogUtil.warn("  AdVideoEndLayer 未找到: $e") }
 
-        try { val c = Class.forName("com.dragon.read.pages.video.layers.adiconlayer.AdIconLayer", false, classLoader)
-            ham(c, "handleVideoEvent", "aiAd") { chain -> if (gMasterOn && gFeedAdOn) false else chain.proceed() }
-            LogUtil.info("  ✓ 广告图标层") } catch (e: Exception) { LogUtil.warn("  AdIconLayer 未找到: $e") }
+        // 广告页拦截（广告专用 View，构造器接收 LandscapeOneStopAdModel，不碰正常播放容器）
+        try {
+            val oneStop = Class.forName("com.dragon.read.ad.onestop.serieslandscape.ui.SeriesLandscapeAdOneStopView", false, classLoader)
+            module.hook(oneStop.getDeclaredMethod("onAttachedToWindow")).setId("oneStopAdBlock")
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                    if (gMasterOn && gFeedAdOn) {
+                        val v = chain.thisObject as? android.view.View
+                        v?.visibility = android.view.View.GONE
+                    }
+                    chain.proceed()
+                })
+            module.hook(oneStop.getDeclaredMethod("p")).setId("oneStopPlayBlock")
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                    if (gMasterOn && gFeedAdOn) null else chain.proceed()
+                })
+            LogUtil.info("  ✓ 广告页拦截（SeriesLandscapeAdOneStopView）")
+        } catch (e: Exception) { LogUtil.warn("  SeriesLandscapeAdOneStopView 未找到: $e") }
+
+
+
+
+
+
+
+
 
         try { val c = Class.forName("com.dragon.read.component.biz.impl.privilege.PrivilegeManager", false, classLoader)
             ham(c, "isVip", "vipIsVip") { chain -> if (gMasterOn && gVipOn) true else chain.proceed() }
@@ -4891,6 +4989,7 @@ object Hooks {
 
         LogUtil.info("installBusinessHooks done"); LogUtil.diagDump(true)
     }
+
 
     fun installDemoHooks(module: MainHook, classLoader: ClassLoader) {
         LogUtil.info("demo")

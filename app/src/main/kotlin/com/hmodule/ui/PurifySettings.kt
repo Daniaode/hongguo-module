@@ -117,7 +117,7 @@ object PurifySettings {
         // ---- 权限明细 ----
         section("敏感权限（默认全部拒绝）")
         val note = ui.text(activity,
-            "以下权限被全局拒绝；只有在对应开关开启时红果才会看到真实授权状态。",
+            "每个权限独立控制：默认全部拒绝，开启对应开关后红果才会申请该权限。",
             12f, p.secondary).apply {
             setPadding(ui.dp(activity, 20), ui.dp(activity, 12), ui.dp(activity, 20), ui.dp(activity, 14))
         }
@@ -134,9 +134,16 @@ object PurifySettings {
                 setPadding(0, ui.dp(activity, 4), 0, 0)
             })
             row.addView(labels, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(ui.text(activity,
-                if (prefs.getBoolean(PurifyTarget.BLOCK_PERMISSION_DIALOGS.key, false)) "已屏蔽" else "允许申请",
-                12f, p.secondary))
+            val sw = Switch(activity).apply {
+                contentDescription = permission.title
+                ui.styleSwitch(this)
+                isChecked = prefs.getBoolean(permission.key, false)
+                setOnCheckedChangeListener { _, on ->
+                    prefs.edit().putBoolean(permission.key, on).apply(); changed()
+                }
+            }
+            row.addView(sw)
+            row.setOnClickListener { sw.isChecked = !sw.isChecked }
             ui.addRow(group, row)
         }
         return ScrollView(activity).apply { isVerticalScrollBarEnabled = false; addView(content) }
