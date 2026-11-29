@@ -1,5 +1,16 @@
 # 更新日志
 
+## v2.4.0
+
+### 修复：净化“我的页”换用数据层方案（Compose 页面）
+上一版用 TextView 文本匹配，但红果 7.4.x 的“我的”页是 **Compose 渲染**（没有
+TextView），文本 hook 永远命中不了。改为 hook 宿主 `NsMineImpl` 的入口开关：
+- 预约：`getMineAppointmentEntrance()` 压成空串
+- 游戏：`useNewStyleGameEntrance()` / `mineGameEntryWithSpecial()` / `showGameEntryInTreble()` 压成 false
+
+周末追剧社是服务端动态入口，暂无法静态定位，留待真机 adb 确认。
+
+
 ## v2.3.0
 
 ### 修复：净化页大量“空壳开关”真正接线

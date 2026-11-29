@@ -83,6 +83,7 @@ object PurifyHooks {
         attempt("dns") { hookDns(classLoader) }
         attempt("splash") { hookSplashSkip(classLoader) }
         attempt("mine-entries") { hookMineEntries(m, classLoader) }
+        attempt("mine-entries-data") { hookMineEntriesData(m, classLoader) }
 
         LogUtil.info("净化层就绪: ${ok.joinToString("/")} | 默认开启=${PurifyTarget.defaults.size}")
     }
@@ -437,5 +438,40 @@ object PurifyHooks {
                 LogUtil.incr("purifyMineRowHidden")
             }
         } catch (_: Throwable) {}
+    }
+
+    // --------------------------------------------------- "我的"页入口（数据层）
+
+    /**
+     * 红果 7.4.x 的“我的”页用 Compose 渲染，没有 TextView，所以文本匹配
+     * 永远命中不了。真正的入口开关在数据层 `NsMineImpl` 上：预约/游戏/心愿单
+     * 各有返回“是否显示”的 getter，把它们压成空值即可在数据源上隐藏入口。
+     * 周末追剧社是服务端动态入口，暂无法静态定位，留待真机 adb 确认。
+     */
+    private fun hookMineEntriesData(m: XposedModule, cl: ClassLoader) {
+        val c = Class.forName("com.dragon.read.component.biz.impl.NsMineImpl", false, cl)
+
+        // 预约入口：getMineAppointmentEntrance() 返回非空才显示，压成空串隐藏。
+        for ((i, method) in c.declaredMethods.filter { it.name == "getMineAppointmentEntrance" &&
+            it.parameterCount == 0 && it.returnType == String::class.java }.withIndex()) {
+            m.hook(method).setId("purifyAppointment_$i")
+                .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                .intercept(Hooker { chain ->
+                    if (isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) "" else chain.proceed()
+                })
+        }
+
+        // 游戏入口：三个“是否显示游戏入口”的开关，压成 false。
+        for (name in listOf("useNewStyleGameEntrance", "mineGameEntryWithSpecial", "showGameEntryInTreble")) {
+            for ((i, method) in c.declaredMethods.filter { it.name == name &&
+                it.parameterCount == 0 && it.returnType == Boolean::class.javaPrimitiveType }.withIndex()) {
+                m.hook(method).setId("purifyGame_${name}_$i")
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(Hooker { chain ->
+                        if (isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) false else chain.proceed()
+                    })
+            }
+        }
+        LogUtil.info("  ✓ 我的页入口数据层（预约/游戏）")
     }
 }
