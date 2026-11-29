@@ -291,9 +291,11 @@ object PurifyHooks {
                 }
                 chain.proceed()
             })
-        val lookupOne = if (android.os.Build.VERSION.SDK_INT >= 29)
-            inet.getDeclaredMethod("getByName", String::class.java, InetAddress::class.java) else null
-        if (lookupOne != null) {
+        // Android 16 (API 36) removed the two-arg getByName(String, InetAddress).
+        // The single-arg getAllByName above already covers the resolver path, so
+        // this secondary hook is best-effort and must never fail the whole install.
+        try {
+            val lookupOne = inet.getDeclaredMethod("getByName", String::class.java, InetAddress::class.java)
             m.hook(lookupOne).setId("purifyDnsOne")
                 .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
                 .intercept(Hooker { chain ->
@@ -302,6 +304,8 @@ object PurifyHooks {
                         return@Hooker null
                     chain.proceed()
                 })
+        } catch (_: NoSuchMethodException) {
+            LogUtil.info("  DNS getByName(String,InetAddress) 不存在，仅用 getAllByName（主路径）")
         }
         LogUtil.info("  ✓ DNS 广告域名拦截 (${AdBlockHosts.exact.size} 精确 + ${AdBlockHosts.suffixes.size} 后缀)")
     }

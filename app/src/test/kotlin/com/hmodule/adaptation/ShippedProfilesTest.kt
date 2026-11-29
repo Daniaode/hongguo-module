@@ -34,7 +34,7 @@ class ShippedProfilesTest {
     @Test fun indexListsAllFourSupportedHosts() {
         assertEquals(setOf(
             "gp-7.3.2.32-h002.json", "gp-7.3.9.32-h003.json",
-            "gp-7.4.7.32-h001.json", "gp-oversea-7.4.3.32-h001.json",
+            "gp-7.4.7.32-h002.json", "gp-oversea-7.4.3.32-h002.json",
         ), index().toSet())
     }
 

@@ -1,5 +1,21 @@
 # 更新日志
 
+## v2.4.1（测试版）
+
+### 修复：GP 画质 720P 的真正根因（档案 revision 未升）
+真机日志确认 `quality: DISABLED 映射项不完整`。根因：v2.1.0 给 quality 加
+`qualityToastClass` 字段时**没升档案 revision**，设备缓存的旧档案（缺该字段）
+与代码要求的 5 个 key 不匹配，导致整个 quality 功能在 resolve 阶段被禁用。
+
+修复：CN/GP 7.4.x 档案 revision 1→2（文件 h001→h002），清缓存后重新加载。
+真机验证：quality 恢复 PASS，画质 hook 全部安装。
+
+### 修复：DNS 广告域名拦截在 Android 16 失效
+`InetAddress.getByName(String, InetAddress)` 双参数重载在 API 36 被移除，
+导致整个 hookDns 抛 NoSuchMethodException、被 attempt 跳过。改为容错：
+主路径 getAllByName 始终安装，双参数版本失败仅降级。
+
+
 ## v2.4.0
 
 ### 修复：净化“我的页”换用数据层方案（Compose 页面）

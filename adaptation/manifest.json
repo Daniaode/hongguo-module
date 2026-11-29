@@ -19,20 +19,20 @@
       "sha256": "79eeac418049e989ca57d7daddb31a9f531bd7443246b816dd70ddedc5be6bd8"
     },
     {
-      "file": "gp-7.4.7.32-h001.json",
+      "file": "gp-7.4.7.32-h002.json",
       "packageName": "com.phoenix.read",
       "versionName": "7.4.7.32",
       "versionCode": 74732,
-      "revision": 1,
-      "sha256": "18aed3889bdf7ff969602338aad7d39c38e475ce3de6fc1bbb5c954bc82806d0"
+      "revision": 2,
+      "sha256": "eaa85968cc4abb4418c5882327abed3f42381659a776fd422d317228db5c7d02"
     },
     {
-      "file": "gp-oversea-7.4.3.32-h001.json",
+      "file": "gp-oversea-7.4.3.32-h002.json",
       "packageName": "com.phoenix.read.oversea.gp",
       "versionName": "7.4.3.32",
       "versionCode": 74332,
-      "revision": 1,
-      "sha256": "6d5e3b72c0574d59762f53d3328907727daf4dd9b0021dc0de4bb7e47ea60459"
+      "revision": 2,
+      "sha256": "ae2b6e8fad2c660d225e1bef8d450399dcff8fc793d4df2d9cd5b047a189210b"
     }
   ]
 }
