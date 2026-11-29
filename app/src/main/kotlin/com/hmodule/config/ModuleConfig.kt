@@ -1,6 +1,7 @@
 package com.hmodule.config
 
 import android.content.ContentProvider
+import java.io.File
 import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences

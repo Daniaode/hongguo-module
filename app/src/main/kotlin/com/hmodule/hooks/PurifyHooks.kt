@@ -378,13 +378,39 @@ object PurifyHooks {
      * collapsed the moment their label is bound.
      */
     private val textPurifyRules: Map<PurifyTarget, List<String>> = mapOf(
-        PurifyTarget.PURIFY_MINE_ENTRIES to listOf("预约", "已预约", "游戏中心", "周末追剧社", "追剧社"),
+        PurifyTarget.PURIFY_MINE_ENTRIES to listOf("预约", "已预约", "游戏", "游戏中心", "周末追剧社", "追剧社", "新剧预约"),
         PurifyTarget.PURIFY_SETTINGS_ENTRIES to listOf(
             "广告偏好", "个性化广告", "个性化推荐", "兴趣标签", "第三方合作", "关于广告"),
         PurifyTarget.PURIFY_UPDATE_ENTRY to listOf("检查更新", "检查新版本", "版本更新"),
     )
 
+    /** Host resource id of mine_page_auto_pager_container; 0 until resolved. */
+    @Volatile private var autoPagerBannerId: Int = 0
+
     private fun hookMineEntries(m: XposedModule, cl: ClassLoader) {
+        // 周末追剧社/运营活动轮播 banner：我的页头部 mine_page_auto_pager_container
+        // （AutoViewPager 运营位）。它是纯图片轮播，没有 TextView，文本规则命中不了，
+        // 所以在 TextView.setText 时顺带按 view id 定位隐藏。
+        // 运行在宿主 classLoader，用资源名反射查 id，避免编译期硬编码。
+        runCatching {
+            val resId = try {
+                // 编译期不能用隐藏 API：ActivityThread/AppGlobals 都不走。
+                // 用 View 的 resources 反射调 getIdentifier（运行时才有宿主 Resources）。
+                // 但 hook 安装时还没有 View，所以延迟到首个 setText 时机解析。
+                Class.forName("com.dragon.read.R\$id", false, cl)
+                    .getDeclaredField("mine_page_auto_pager_container").getInt(null)
+            } catch (_: Throwable) { -1 }
+            if (resId > 0) {
+                // 记住目标 id，文本 hook 触发时（我的页必然渲染文本）顺带检查并隐藏
+                autoPagerBannerId = resId
+                LogUtil.info("  ✓ 运营 banner 定位：mine_page_auto_pager_container id=$resId")
+            } else {
+                // -1 = R$id 未命中，改用运行时 getIdentifier（首个 setText 时解析）
+                autoPagerBannerId = resId
+                LogUtil.info("  运营 banner：R\$id 未命中，等待运行时 getIdentifier")
+            }
+        }.onFailure { LogUtil.warn("运营 banner 定位失败: $it") }
+
         // TextView.setText is where the label becomes knowable. Hooking
         // onAttachedToWindow was wrong: the view is attached before the adapter
         // binds text, so every check saw an empty string and nothing ever hid.
@@ -405,6 +431,26 @@ object PurifyHooks {
                                     if (isActive(target) && keywords.any { text == it || text.startsWith(it) }) {
                                         hideMineRow(view)
                                         break
+                                    }
+                                }
+                                // 运营轮播 banner：命中任意净化时机顺带隐藏一次
+                                var bannerId = autoPagerBannerId
+                                if (bannerId < 0) {
+                                    // 运行时用宿主 resources 解析（-1 哨兵只解析一次）
+                                    bannerId = try {
+                                        val id = view.resources.getIdentifier(
+                                            "mine_page_auto_pager_container", "id", view.context.packageName)
+                                        autoPagerBannerId = if (id != 0) id else 0
+                                        if (id != 0) LogUtil.info("  ✓ 运营 banner 运行时定位 id=$id")
+                                        id
+                                    } catch (_: Throwable) { autoPagerBannerId = 0; 0 }
+                                }
+                                if (bannerId > 0) {
+                                    val root = view.rootView
+                                    val banner = root.findViewById<View>(bannerId)
+                                    if (banner != null && banner.visibility != View.GONE) {
+                                        banner.visibility = View.GONE
+                                        LogUtil.incr("purifyBannerHidden")
                                     }
                                 }
                             }
@@ -453,6 +499,23 @@ object PurifyHooks {
      * 周末追剧社是服务端动态入口，暂无法静态定位，留待真机 adb 确认。
      */
     private fun hookMineEntriesData(m: XposedModule, cl: ClassLoader) {
+        // 周末追剧社 banner：HongguoMineFragmentV2 用 FollowUpdateGoldenLine.a.a()
+        // 的返回值决定是否添加“周末追剧社”入口行（依赖 AB 开关
+        // follow_update_golden_line + 短视频跟更配置）。压成 false 隐藏。
+        runCatching {
+            val gold = Class.forName("com.dragon.read.base.ssconfig.template.FollowUpdateGoldenLine\$a", false, cl)
+            for ((i, method) in gold.declaredMethods.filter {
+                it.name == "a" && it.parameterCount == 0 && it.returnType == Boolean::class.javaPrimitiveType
+            }.withIndex()) {
+                m.hook(method).setId("purifyWeekendDrama_$i")
+                    .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                    .intercept(Hooker { chain ->
+                        if (isActive(PurifyTarget.PURIFY_MINE_ENTRIES)) false else chain.proceed()
+                    })
+            }
+            LogUtil.info("  ✓ 周末追剧社入口（数据层）")
+        }.onFailure { LogUtil.warn("周末追剧社 Hook 不可用: $it") }
+
         val c = Class.forName("com.dragon.read.component.biz.impl.NsMineImpl", false, cl)
 
         // 预约入口：getMineAppointmentEntrance() 返回非空才显示，压成空串隐藏。

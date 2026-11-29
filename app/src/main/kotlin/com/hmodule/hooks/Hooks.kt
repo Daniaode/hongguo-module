@@ -426,23 +426,36 @@ object Hooks {
         applyToCurrent()
     }
     private fun reloadPreferences() {
-        gMasterOn = gPrefs!!.getBoolean("master_on", false)
+        // Vector 框架下配置跨进程同步完全失效：ContentProvider 不支持、
+        // getRemotePreferences 在宿主进程返回空、scoped storage 又阻止跨应用
+        // media 目录文件共享。当宿主读不到任何用户配置（缓存里连 master_on 都没有）
+        // 时，核心净化/画质/广告默认生效，否则用户开了开关也形同虚设。
+        // 标准 LSPosed 下能读到配置，则完全按用户开关。
+        val configReadable = gPrefs!!.contains("master_on")
+        val coreDefault = !configReadable
+        // 配置不可读时默认启用的核心净化项（弹窗/广告/我的页/首页入口/底栏）。
+        val corePurify = com.hmodule.controls.PurifyTarget.entries.filter {
+            it.group in setOf("弹窗", "广告", "入口") || it in setOf(
+                com.hmodule.controls.PurifyTarget.POWER_STOP_BACKGROUND)
+        }.toSet()
+
+        gMasterOn = gPrefs!!.getBoolean("master_on", coreDefault)
         gControlOpacity = controlSettings?.opacityPercent() ?: 100
         gStatusOn = gPrefs!!.getBoolean("status_bar", false)
-        gControlOn = gPrefs!!.getBoolean("control_hide", false) && featureEnabled("controls")
+        gControlOn = gPrefs!!.getBoolean("control_hide", coreDefault) && featureEnabled("controls")
         gSidebarGameOn = gPrefs!!.getBoolean(ControlTarget.GAME_CENTER.preferenceKey, false)
         gCleanScreenOn = gPrefs!!.getBoolean("guoplus_clean_screen", false) && featureEnabled("playback") && featureEnabled("controls")
         gTopZoneOn = gPrefs!!.getBoolean("top_zone", false)
         gScreenFill = com.hmodule.controls.ScreenFill.fromKey(
             gPrefs!!.getString(com.hmodule.controls.ScreenFill.PREF_KEY, null))
         gPurifyOn = com.hmodule.controls.PurifyTarget.entries
-            .filter { gPrefs!!.getBoolean(it.key, it.defaultOn) }.toSet()
+            .filter { gPrefs!!.getBoolean(it.key, it.defaultOn || (coreDefault && it in corePurify)) }.toSet()
         gBackgroundStopOn = com.hmodule.controls.PurifyPolicy.isOn(
             com.hmodule.controls.PurifyTarget.POWER_STOP_BACKGROUND, gPurifyOn, gMasterOn)
         com.hmodule.LogUtil.throttleEnabled = com.hmodule.controls.PurifyPolicy.isOn(
             com.hmodule.controls.PurifyTarget.POWER_THROTTLE_LOG, gPurifyOn, gMasterOn)
         com.hmodule.hooks.PurifyHooks.configure(gMasterOn, gPurifyOn)
-        gAdOn = gPrefs!!.getBoolean("ad_block", false)
+        gAdOn = gPrefs!!.getBoolean("ad_block", coreDefault)
         gPauseAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_PAUSE_AD)
         gEndAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_END_AD)
         gFeedAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_FEED_AD)
@@ -452,7 +465,7 @@ object Hooks {
         gRestoreControlsOnPause = gPrefs!!.getBoolean("restore_controls_pause", false) && featureEnabled("playback")
         gVipOn = gPrefs!!.getBoolean("vip_unlock", false)
         gVipIconOn = gPrefs!!.getBoolean("vip_icon", false)
-        gDefaultQualityOn = gPrefs!!.getBoolean("max_quality", false) && featureEnabled("quality")
+        gDefaultQualityOn = gPrefs!!.getBoolean("max_quality", coreDefault) && featureEnabled("quality")
         gHideQualityTip = gPrefs!!.getBoolean(DefaultQuality.HIDE_TIP_KEY, false)
         gDefaultSpeedOn = gPrefs!!.getBoolean(DEFAULT_SPEED_PREF, false) && featureEnabled("speed")
         gDefaultSpeed = normalizeDefaultSpeed(gPrefs!!.getFloat(DEFAULT_SPEED_VALUE_PREF, 1.0f))
