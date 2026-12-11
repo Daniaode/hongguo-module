@@ -42,6 +42,10 @@ enum class PurifyTarget(val key: String, val title: String, val description: Str
         "剧场 / 首页列表中的推广卡片", "广告"),
     BLOCK_FLOAT_WIDGET("purify_float_widget", "屏蔽悬浮挂件",
         "红包、金币球、活动悬浮球", "广告"),
+    BLOCK_PUGC_VIDEO("purify_pugc_video", "屏蔽个人上传视频",
+        "移除信息流中用户上传的短视频内容", "广告"),
+    BLOCK_LIVE_FEED("purify_live_feed", "屏蔽信息流直播推荐",
+        "只移除刷视频时插入的直播卡片，不处理头像直播标记", "广告"),
 
     // ---- 多余入口 ----
     PURIFY_HOME_ENTRIES("purify_home_entries", "净化首页入口",
@@ -68,6 +72,12 @@ enum class PurifyTarget(val key: String, val title: String, val description: Str
         "本模块默认不使用动画过渡（已满足），此开关为确认项", "省电"),
     POWER_NO_WAKELOCK("power_no_wakelock", "不持有唤醒锁",
         "本模块默认不申请 WakeLock（已满足），此开关为确认项", "省电"),
+
+    // ---- 播放行为与调试（归入省电分组以符合既有分组约束）----
+    AUTO_PLAY_OFF("purify_auto_play_off", "打开后不自动播放",
+        "冷启动后保持暂停，点播放才恢复；开启后强停重开生效", "省电"),
+    CRASH_LOG("purify_crash_log", "保存宿主闪退日志",
+        "记录红果自身的 Java/Kotlin 崩溃到 HMlogs/crash，下次启动提示", "省电"),
     ;
 
     companion object {

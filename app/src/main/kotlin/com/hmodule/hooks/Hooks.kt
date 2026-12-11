@@ -48,7 +48,16 @@ object Hooks {
 
     private var gPrefs: SharedPreferences? = null
 
-    private var gMasterOn = false
+    /** 当前生效的配置（宿主内即宿主自身 SharedPreferences），供宿主内面板读取。 */
+    internal fun currentPrefs(): SharedPreferences? = gPrefs
+
+    /** 宿主内面板保存后调用：立即按新配置重算并生效。 */
+    internal fun reloadPreferencesFromHost() {
+        try { reloadPreferences() } catch (e: Throwable) { LogUtil.warn("配置重载失败: ${e.message}") }
+        requestScan("configReload")
+    }
+
+    internal var gMasterOn = false
     private var gStatusOn = false
     private var gControlOn = false
     private var gCleanScreenOn = false
@@ -201,6 +210,17 @@ object Hooks {
     private var gFeedAdOn = false
     private var gFloatWidgetOn = false
     private var gRefreshOff = false
+    // 信息流内容过滤（移植自上游 1.0.7）：个人上传视频 / 直播推荐
+    private var gBlockPugcOn = false
+    private var gBlockLiveOn = false
+    // 打开后不自动播放（移植自上游 1.0.8，用户要求可开关）
+    internal var gAutoPlayOff = false
+    // 宿主闪退日志（移植自上游 1.0.8，用户要求可开关）
+    private var gCrashLogOn = false
+    private val AUTO_PLAY_OFF_PREF = "purify_auto_play_off"
+    private val CRASH_LOG_PREF = "purify_crash_log"
+    private val PUG_VIDEO_PREF = "purify_pugc_video"
+    private val LIVE_FEED_PREF = "purify_live_feed"
     private var gNavBarOff = false
     private var gRestoreControlsOnPause = false
     private var gVipOn = false
@@ -348,7 +368,7 @@ object Hooks {
     private var gLastWindowedMode: Boolean? = null
 
     private var gReceiverRegistered = false
-    private var gCurrentActivity: Activity? = null
+    internal var gCurrentActivity: Activity? = null
     @Volatile private var gPlayerPageActive = false
 
     private val gTargetIdSet = mutableSetOf<Int>()
@@ -473,6 +493,11 @@ object Hooks {
         gFeedAdOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_FEED_AD)
         gFloatWidgetOn = gAdOn || gPurifyOn.contains(com.hmodule.controls.PurifyTarget.BLOCK_FLOAT_WIDGET)
         gRefreshOff = gPrefs!!.getBoolean("pull_refresh", false)
+        gBlockPugcOn = gPrefs!!.getBoolean(PUG_VIDEO_PREF, false)
+        gBlockLiveOn = gPrefs!!.getBoolean(LIVE_FEED_PREF, false)
+        gAutoPlayOff = gPrefs!!.getBoolean(AUTO_PLAY_OFF_PREF, false)
+        gCrashLogOn = gPrefs!!.getBoolean(CRASH_LOG_PREF, false)
+        com.hmodule.HostCrashReporter.enabled = gMasterOn && gCrashLogOn
         gNavBarOff = gPrefs!!.getBoolean("nav_bar_off", false)
         gRestoreControlsOnPause = gPrefs!!.getBoolean("restore_controls_pause", false) && featureEnabled("playback")
         gVipOn = gPrefs!!.getBoolean("vip_unlock", false)
@@ -1554,7 +1579,7 @@ object Hooks {
         }
     }
 
-    private fun shortVideoHolderSnapshot(): List<Pair<Any, Int>> = synchronized(gShortVideoHolders) {
+    internal fun shortVideoHolderSnapshot(): List<Pair<Any, Int>> = synchronized(gShortVideoHolders) {
         val result = mutableListOf<Pair<Any, Int>>()
         val iterator = gShortVideoHolders.iterator()
         while (iterator.hasNext()) {
@@ -1586,6 +1611,60 @@ object Hooks {
             }
             gRightViewAgencies.add(java.lang.ref.WeakReference(agency))
         }
+    }
+
+    // ── 双击评论区目标校验（移植自上游 1.0.7）：避免打开相邻视频的评论区 ──
+    private data class VideoIdentity(val seriesId: String, val vid: String, val postId: String) {
+        fun matches(other: VideoIdentity): Boolean {
+            if (seriesId != other.seriesId) return false
+            if (vid.isNotEmpty() || other.vid.isNotEmpty()) return vid.isNotEmpty() && vid == other.vid &&
+                (postId.isEmpty() || other.postId.isEmpty() || postId == other.postId)
+            return postId.isNotEmpty() && postId == other.postId
+        }
+    }
+
+    private val VIDEO_DATA_CLASS = "com.dragon.read.component.shortvideo.data.saas.video.SaasVideoData"
+
+    private fun videoIdentityOf(data: Any?): VideoIdentity? {
+        if (data == null) return null
+        if (generateSequence<Class<*>>(data.javaClass) { it.superclass }.none { it.name == VIDEO_DATA_CLASS }) return null
+        fun value(name: String): String {
+            var c: Class<*>? = data.javaClass
+            while (c != null) {
+                val f = c.declaredFields.firstOrNull { it.name == name && it.type == String::class.java }
+                if (f != null) return try { f.isAccessible = true; (f.get(data) as? String).orEmpty().trim() } catch (_: Throwable) { "" }
+                c = c.superclass
+            }
+            return ""
+        }
+        val id = VideoIdentity(value("seriesId"), value("vid"), value("postId"))
+        return id.takeIf { it.vid.isNotEmpty() || it.postId.isNotEmpty() }
+    }
+
+    private fun boundVideoIdentity(owner: Any): VideoIdentity? {
+        val dataFields = generateSequence<Class<*>>(owner.javaClass) { it.superclass }
+            .flatMap { it.declaredFields.asSequence() }
+            .filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }
+            .filter { f -> generateSequence<Class<*>>(f.type) { it.superclass }.any { it.name == VIDEO_DATA_CLASS } }
+            .toList()
+        if (dataFields.size != 1) return null
+        val f = dataFields.single()
+        return videoIdentityOf(try { f.isAccessible = true; f.get(owner) } catch (_: Throwable) { null })
+    }
+
+    private fun agencyRoot(agency: Any): View? =
+        findFieldValue(agency, gNames.rightViewAgencyField.ifBlank { "p" }) as? View
+
+    /** 当前可见 holder 的视频身份（用于双击评论区目标校验）。 */
+    private fun currentVideoIdentity(): VideoIdentity? {
+        for ((holder, _) in shortVideoHolderSnapshot().asReversed()) {
+            if (!isShortVideoHolderVisible(holder)) continue
+            val root = shortVideoHolderRoot(holder) ?: continue
+            if (!root.isAttachedToWindow || !root.isShown) continue
+            val id = boundVideoIdentity(holder) ?: continue
+            return id
+        }
+        return null
     }
 
     private fun rightViewAgencySnapshot(): List<Any> = synchronized(gRightViewAgencies) {
@@ -1630,8 +1709,17 @@ object Hooks {
         val visibleFallback = snapshot.filter { isRightViewAgencyVisible(it) }.asReversed()
         val candidates = if (currentWindow.isNotEmpty()) currentWindow else visibleFallback
 
+        // 期望的视频身份（来自当前可见的 holder），校验 agency 是否属于同一视频
+        val expected = try { currentVideoIdentity() } catch (_: Throwable) { null }
         for (agency in candidates) {
             try {
+                if (expected != null) {
+                    val agencyId = boundVideoIdentity(agency)
+                    if (agencyId != null && !expected.matches(agencyId)) {
+                        LogUtil.incr("doubleTapSkipWrongVideo")
+                        continue
+                    }
+                }
                 var clazz: Class<*>? = agency.javaClass
                 var method: java.lang.reflect.Method? = null
                 while (clazz != null && method == null) {
@@ -1652,6 +1740,21 @@ object Hooks {
             } catch (e: Throwable) {
                 LogUtil.warn("双击打开评论区失败(${agency.javaClass.name}): $e")
             }
+        }
+        return false
+    }
+
+    /** 点击是否落在当前视频的右侧互动控件上（供启动暂停判定“有效播放点击”）。 */
+    internal fun isRightControlTouch(event: android.view.MotionEvent): Boolean {
+        val rect = android.graphics.Rect()
+        for ((holder, _) in shortVideoHolderSnapshot().asReversed()) {
+            if (!isShortVideoHolderVisible(holder)) continue
+            val root = shortVideoHolderRoot(holder) ?: continue
+            if (!root.isAttachedToWindow || !root.isShown) continue
+            if (!root.getGlobalVisibleRect(rect)) continue
+            // 右侧 25% 视为互动控件区
+            val rightEdge = rect.left + (rect.width() * 0.75f).toInt()
+            if (event.rawX >= rightEdge && rect.contains(event.rawX.toInt(), event.rawY.toInt())) return true
         }
         return false
     }
@@ -1695,7 +1798,7 @@ object Hooks {
         } catch (_: Throwable) { null }
     }
 
-    private fun shortVideoHolderRoot(holder: Any): View? {
+    internal fun shortVideoHolderRoot(holder: Any): View? {
         try {
             val root = holder.javaClass.getMethod("getRootView").invoke(holder) as? View
             if (root != null) return root
@@ -1703,7 +1806,18 @@ object Hooks {
         return findFieldValue(holder, "itemView") as? View
     }
 
-    private fun isShortVideoHolderVisible(holder: Any): Boolean {
+    /** 当前屏幕上可见的短剧播放器根视图（供暂停图标定位）。 */
+    internal fun shortVideoRootForOverlay(): View? {
+        try {
+            for ((holder, _) in shortVideoHolderSnapshot().asReversed()) {
+                if (!isShortVideoHolderVisible(holder)) continue
+                return shortVideoHolderRoot(holder)
+            }
+        } catch (_: Throwable) {}
+        return null
+    }
+
+    internal fun isShortVideoHolderVisible(holder: Any): Boolean {
         val root = shortVideoHolderRoot(holder) ?: return false
         return try {
             if (!isInsideCurrentActivityDecor(root)) return false
@@ -2034,7 +2148,7 @@ object Hooks {
             if (changed) LogUtil.info("video paused: restore controls, reason=$reason")
         } else {
             restorePauseForcedViews()
-            mainHandler.post { scanAllWindows() }
+            requestScan("videoResumed")
             if (changed) LogUtil.info("video resumed: hide controls, reason=$reason")
         }
     }
@@ -2066,6 +2180,31 @@ object Hooks {
         } catch (_: Throwable) {}
         return roots
     }
+    // ── 帧刷新队列（移植自上游 1.0.9）：合并同一帧内的重复扫描请求，
+    //    避免遍历过程中集合被修改、以及弱引用根节点堆积导致的异常与卡顿。 ──
+    private var gScanPending = false
+    private var gScanQueuedAt = 0L
+    private var gScanCountInWindow = 0
+
+    /** 请求一次 UI 扫描；同一帧内重复请求会被合并成一次。 */
+    internal fun requestScan(reason: String) {
+        try {
+            mainHandler.post {
+                if (gScanPending) { LogUtil.incr("scanCoalesced"); return@post }
+                gScanPending = true
+                val now = android.os.SystemClock.uptimeMillis()
+                if (now - gScanQueuedAt > 2000L) gScanCountInWindow = 0
+                gScanQueuedAt = now
+                gScanCountInWindow++
+                try {
+                    scanAllWindows()
+                } finally {
+                    gScanPending = false
+                }
+            }
+        } catch (_: Throwable) {}
+    }
+
     private fun scanAllWindows() {
         try {
             if (gCurrentActivity == null) return
@@ -2139,7 +2278,7 @@ object Hooks {
         gScanRunnable = null
         controlSyncScheduler.clear()
     }
-    private fun applyToCurrent() { mainHandler.post { scanAllWindows() } }
+    private fun applyToCurrent() = requestScan("applyToCurrent")
 
     private fun isWindowedMode(act: Activity?): Boolean {
         if (act == null) return false
@@ -3047,6 +3186,10 @@ object Hooks {
 
     private fun showPanel(ctx: Context?) {
         val act = (ctx as? Activity) ?: gCurrentActivity ?: return
+        // 免 root 优先：直接在宿主内渲染同一套设置，不依赖 com.hmodule.MainActivity
+        try {
+            if (HostPanel.showAvailable()) { HostPanel.show(act); return }
+        } catch (e: Throwable) { LogUtil.warn("宿主内面板不可用，回退独立应用: ${e.message}") }
         try {
             act.startActivity(android.content.Intent().apply {
                 setClassName("com.hmodule", "com.hmodule.MainActivity")
@@ -4489,7 +4632,99 @@ object Hooks {
                 })
         } catch (e: Exception) { LogUtil.error("顶部下滑拦截", e) }
 
-        try { val c = Class.forName("androidx.swiperefreshlayout.widget.SwipeRefreshLayout", false, classLoader); module.hook(c.getDeclaredMethod("onInterceptTouchEvent", android.view.MotionEvent::class.java)).setId("sw").setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain -> if (gMasterOn && gRefreshOff) false else chain.proceed() }); LogUtil.info("  ✓ swipe") } catch (e: Exception) { LogUtil.warn("  SwipeRefreshLayout 未找到") }
+        // 打开后不自动播放（移植自上游 1.0.8，用户要求可开关）
+        // 无条件安装 hook：开关可能在安装之后才被打开，运行时由 holding() 判定。
+        StartupPlaybackGate.install(module, classLoader)
+
+        // 下拉刷新拦截：CN 版除 SwipeRefreshLayout 外还有 PullToRefreshDetectLayout（1.0.6 修复）
+        val refreshTargets = linkedMapOf(
+            "androidx.swiperefreshlayout.widget.SwipeRefreshLayout" to
+                arrayOf("onInterceptTouchEvent"),
+            "com.dragon.read.component.shortvideo.impl.feedtab.PullToRefreshDetectLayout" to
+                arrayOf("onInterceptTouchEvent", "onTouchEvent", "onStartNestedScroll"),
+        )
+        for ((clsName, methodNames) in refreshTargets) {
+            try {
+                val c = Class.forName(clsName, false, classLoader)
+                var hooked = 0
+                for (m in c.declaredMethods) {
+                    if (m.name !in methodNames || m.returnType != Boolean::class.javaPrimitiveType) continue
+                    if (java.lang.reflect.Modifier.isStatic(m.modifiers)) continue
+                    if (m.parameterCount == 0 || m.parameterTypes[0] != android.view.MotionEvent::class.java &&
+                        !(m.name == "onStartNestedScroll" && m.parameterCount == 3)) continue
+                    module.hook(m).setId("pullRefresh_${c.simpleName}_${m.name}")
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE)
+                        .intercept(Hooker { chain ->
+                            if (gMasterOn && gRefreshOff) {
+                                LogUtil.incr("pullRefreshBlocked_${c.simpleName}")
+                                false
+                            } else chain.proceed()
+                        })
+                    hooked++
+                }
+                if (hooked > 0) LogUtil.info("  ✓ 下拉刷新拦截 ${c.simpleName} (${hooked}个方法)")
+                else LogUtil.warn("  下拉刷新 ${c.simpleName} 无匹配方法")
+            } catch (e: Exception) { LogUtil.warn("  下拉刷新 $clsName 未找到: ${e.javaClass.simpleName}") }
+        }
+
+        // 信息流内容过滤（个人上传视频/直播推荐）：运行时签名探测，不写死混淆名
+        try {
+            val liveModel = "com.dragon.read.feed.bookmall.subtab.model.VideoTabSingleLiveModel"
+            val pugcTypes = setOf(
+                "com.dragon.read.component.shortvideo.data.ugc.SaaSUgcPostData",
+                "com.dragon.read.component.shortvideo.data.ugc.SaaSUgcPostDataWrapper",
+                "com.dragon.read.component.shortvideo.data.ugc.SaaSSeriesUgcPostDataWrapper",
+            )
+            fun isPugc(model: Any?): Boolean {
+                if (model == null) return false
+                val cls = model.javaClass
+                if (generateSequence<Class<*>>(cls) { it.superclass }.any { it.name in pugcTypes }) return true
+                val data = try { cls.getMethod("getVideoData").invoke(model) } catch (_: Throwable) { null } ?: return false
+                return generateSequence<Class<*>>(data.javaClass) { it.superclass }.any { it.name in pugcTypes }
+            }
+            fun isLive(model: Any?): Boolean {
+                if (model == null) return false
+                return generateSequence<Class<*>>(model.javaClass) { it.superclass }.any { it.name == liveModel }
+            }
+            fun filterList(items: List<*>): List<*> {
+                if (items.isEmpty()) return items
+                val kept = items.filter { m ->
+                    !((gBlockLiveOn && isLive(m)) || (gBlockPugcOn && isPugc(m)))
+                }
+                val removed = items.size - kept.size
+                if (removed > 0) {
+                    val live = items.count { isLive(it) }
+                    val pugc = removed - live
+                    if (pugc > 0) LogUtil.incr("pugcVideoFiltered")
+                    if (live > 0) LogUtil.incr("liveFeedFiltered")
+                    LogUtil.info("信息流已过滤 | total=${items.size} | personal=$pugc | live=$live | kept=${kept.size}")
+                }
+                return kept
+            }
+            if (gBlockPugcOn || gBlockLiveOn) {
+                val fragment = Class.forName("com.dragon.read.component.shortvideo.impl.feedtab.VideoFeedTabFragmentImpl", false, classLoader)
+                var installed = 0
+                // 探测：参数含 List 且返回 void 的实例方法（首屏/加载更多/深分页）
+                for (m in fragment.declaredMethods) {
+                    if (java.lang.reflect.Modifier.isStatic(m.modifiers) || m.returnType != Void.TYPE) continue
+                    val listIdx = m.parameterTypes.indexOfFirst { it == List::class.java }
+                    if (listIdx < 0) continue
+                    // 跳过明显不是列表装载的方法（参数过多）
+                    if (m.parameterCount > 4) continue
+                    module.hook(m).setId("feedFilter_${m.name}")
+                        .setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
+                            val input = chain.getArg(listIdx) as? List<*> ?: return@Hooker chain.proceed()
+                            val kept = filterList(input)
+                            if (kept.size == input.size) return@Hooker chain.proceed()
+                            val args = chain.args.toTypedArray()
+                            args[listIdx] = kept
+                            chain.proceed(args)
+                        })
+                    installed++
+                }
+                LogUtil.info("  ✓ 信息流内容过滤（个人上传=$gBlockPugcOn 直播=$gBlockLiveOn，$installed 个入口）")
+            }
+        } catch (e: Throwable) { LogUtil.warn("  信息流内容过滤不可用: ${e.message}") }
 
         try {
             val pager = Class.forName("com.dragon.read.widget.viewpager.CustomScrollViewPager", false, classLoader)
@@ -4667,6 +4902,28 @@ object Hooks {
 
                 scheduleSettingsEntryInjection(a)
 
+                // 冷启动 / 回到前台：布防「打开后不自动播放」
+                try {
+                    if (gMasterOn && gAutoPlayOff) {
+                        StartupPlaybackGate.arm()
+                        // 播放器根视图此刻可能还没挂上，多试几个时间点；
+                        // 仍取不到就退回 Activity 内容区，保证图标一定可见。
+                        for (delay in longArrayOf(700L, 1600L, 3000L)) {
+                            mainHandler.postDelayed({
+                                try {
+                                    if (!StartupPlaybackGate.shouldHold()) return@postDelayed
+                                    val target = shortVideoRootForOverlay()
+                                        ?: (a?.findViewById<android.view.ViewGroup>(android.R.id.content))
+                                    StartupPauseOverlay.show(a, target)
+                                } catch (_: Throwable) {}
+                            }, delay)
+                        }
+                    }
+                } catch (_: Throwable) {}
+
+                // 上次宿主崩溃提醒（仅开关开启时）
+                try { if (a != null) com.hmodule.HostCrashReporter.showPendingOnStartup(a) } catch (_: Throwable) {}
+
                 try {
                     if (a != null) {
                         UpdateChecker.showUpdateDialogIfNeeded(a)
@@ -4690,6 +4947,18 @@ object Hooks {
                 } catch (_: Exception) {}
                 mainHandler.postDelayed({
                     if (a == null || gCurrentActivity !== a || a.isFinishing) return@postDelayed
+                    // 二级页（消息/设置/会员）返回主页后，恢复被隐藏的底部 Tab（上游 1.0.7 修复）
+                    if (a.javaClass.name == "com.dragon.read.pages.main.MainFragmentActivity") {
+                        try {
+                            val decor = a.window?.decorView
+                            if (decor != null) {
+                                // 先恢复所有记住的视图状态，再按当前策略重新扫描
+                                restoreAllSavedViews()
+                                controlVisibility.clear()
+                                LogUtil.incr("bottomTabRestoredOnResume")
+                            }
+                        } catch (e: Throwable) { LogUtil.warn("底部 Tab 恢复失败: ${e.message}") }
+                    }
                     reconcileControlVisibilityHook?.invoke()
                     scanAllWindows()
                     syncStatusBar(a)
@@ -4703,6 +4972,8 @@ object Hooks {
             module.hook(c.getDeclaredMethod("onPause")).setId("op").setExceptionMode(XposedInterface.ExceptionMode.PROTECTIVE).intercept(Hooker { chain ->
                 val a = chain.thisObject as? Activity
                 stopPeriodicScan()
+                try { StartupPlaybackGate.onUiStopped() } catch (_: Throwable) {}
+                try { StartupPauseOverlay.hide() } catch (_: Throwable) {}
                 gControlSyncAfter = 0L
                 // A dialog-hosted activity can pause the video page without leaving the app.
                 mainHandler.postDelayed({

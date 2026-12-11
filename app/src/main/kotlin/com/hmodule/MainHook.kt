@@ -77,6 +77,9 @@ class MainHook : XposedModule() {
         if (pkg !in TARGET_PACKAGES && pkg != DEMO_PACKAGE) return
 
         LogUtil.info("onPackageReady: $pkg")
+        try {
+            com.hmodule.HostCrashReporter.install(this, pkg, currentProcessName)
+        } catch (e: Throwable) { LogUtil.warn("宿主崩溃记录安装失败: ${e.message}") }
         LogUtil.info("  classLoader=${param.classLoader}")
         LogUtil.info("  appComponentFactory=${param.appComponentFactory}")
 
